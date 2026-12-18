@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useEffect, useState } from 'react'
 import { useApi, api } from '@/lib/client/hooks'
@@ -25,7 +26,7 @@ type OrgData = {
 
 export function PrefRow({ title, detail, checked, onChange, disabled }: { title: string; detail: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3">
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-sidebar p-3">
       <div className="min-w-0">
         <div className="text-sm">{title}</div>
         <div className="mt-0.5 text-[11px] leading-relaxed text-dim">{detail}</div>
@@ -34,7 +35,7 @@ export function PrefRow({ title, detail, checked, onChange, disabled }: { title:
         checked={checked}
         onCheckedChange={onChange}
         disabled={disabled}
-        className="data-[state=checked]:bg-[#39C6D8]"
+        className="data-[state=checked]:bg-[#B47AFF]"
         aria-label={title}
       />
     </div>
@@ -81,7 +82,7 @@ export function SettingsView() {
       session.refresh()
       org.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Update failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -93,7 +94,7 @@ export function SettingsView() {
       toast.success(`Default network set to ${network} for new wallets`)
       org.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Only owners and treasury admins can change settings')
+      notifyError(err)
     }
   }
 
@@ -102,7 +103,7 @@ export function SettingsView() {
       const res = await setupTotpClient()
       setMfa(res)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'MFA setup failed')
+      notifyError(err)
     }
   }
 
@@ -116,7 +117,7 @@ export function SettingsView() {
       setMfaCode('')
       session.refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Invalid code')
+      notifyError(err)
     } finally {
       setMfaBusy(false)
     }
@@ -133,7 +134,7 @@ export function SettingsView() {
       setMfaCode('')
       session.refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Invalid code')
+      notifyError(err)
     } finally {
       setMfaBusy(false)
     }
@@ -149,7 +150,7 @@ export function SettingsView() {
       toast.success('Password updated — other sessions were signed out')
       setPwCurrent(''); setPwNext(''); setPwConfirm('')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Password change failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -167,7 +168,7 @@ export function SettingsView() {
         toast.info('Email delivery not configured — verification link surfaced below')
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not resend')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -184,16 +185,16 @@ export function SettingsView() {
             <div>
               <Label>Organization name</Label>
               <div className="mt-1 flex gap-2">
-                <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!isOwner} className="border-[#1D2E42] bg-[#0D1622]" />
-                <Button onClick={saveOrg} disabled={busy || !isOwner} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Save</Button>
+                <Input value={name} onChange={(e) => setName(e.target.value)} disabled={!isOwner} className="border-border bg-sidebar" />
+                <Button onClick={saveOrg} disabled={busy || !isOwner} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Save</Button>
               </div>
               <p className="mt-1 text-[11px] text-dim">Slug: {org.data?.slug ?? '—'}</p>
             </div>
             <div>
               <Label>Default network for new wallets</Label>
               <Select value={org.data?.settings.network ?? 'devnet'} onValueChange={changeNetwork} disabled={!isOwner}>
-                <SelectTrigger className="mt-1 w-56 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                <SelectTrigger className="mt-1 w-56 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                <SelectContent className="border-border bg-secondary">
                   <SelectItem value="devnet">Devnet</SelectItem>
                   <SelectItem value="mainnet-beta">Mainnet-beta</SelectItem>
                 </SelectContent>
@@ -209,41 +210,41 @@ export function SettingsView() {
 
         <SectionCard title="Security" description="Two-factor authentication with TOTP authenticator apps.">
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-sidebar p-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className={`h-4 w-4 ${session.mfaEnabled ? 'text-[#2ED3A6]' : 'text-dim'}`} />
+                <ShieldCheck className={`h-4 w-4 ${session.mfaEnabled ? 'text-[color:var(--relay-success)]' : 'text-dim'}`} />
                 <div>
                   <div className="text-sm">Authenticator app (TOTP)</div>
                   <div className="text-[11px] text-dim">{session.mfaEnabled ? 'Enabled — codes required at sign-in' : 'Not enabled'}</div>
                 </div>
               </div>
               {!session.mfaEnabled ? (
-                <Button size="sm" onClick={startMfa} variant="outline" className="border-[#1D2E42]">Set up</Button>
+                <Button size="sm" onClick={startMfa} variant="outline" className="border-border">Set up</Button>
               ) : mfaDisableOpen ? (
                 <div className="flex items-center gap-2">
-                  <Input value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Code" className="w-24 border-[#1D2E42] bg-[#0D1622] font-mono" aria-label="Current authenticator code" />
+                  <Input value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Code" className="w-24 border-border bg-sidebar font-mono" aria-label="Current authenticator code" />
                   <Button size="sm" variant="destructive" onClick={disableMfa} disabled={mfaBusy}>Disable</Button>
                   <Button size="sm" variant="ghost" onClick={() => { setMfaDisableOpen(false); setMfaCode('') }} className="text-dim">Keep</Button>
                 </div>
               ) : (
-                <Button size="sm" onClick={() => setMfaDisableOpen(true)} variant="ghost" className="text-xs text-[#F27683] hover:text-[#F27683]">
+                <Button size="sm" onClick={() => setMfaDisableOpen(true)} variant="ghost" className="text-xs text-[color:var(--relay-danger)] hover:text-[color:var(--relay-danger)]">
                   <ShieldOff className="mr-1 h-3.5 w-3.5" /> Disable
                 </Button>
               )}
             </div>
             {mfa ? (
-              <div className="rounded-lg border border-[#39C6D8]/30 bg-[#39C6D8]/5 p-3">
-                <div className="text-xs font-medium text-[#39C6D8]">1. Add this secret to your authenticator app:</div>
-                <code className="mt-1.5 block truncate rounded bg-[#0D1622] px-2 py-1.5 font-mono text-xs text-[#39C6D8]">{mfa.secret}</code>
+              <div className="rounded-lg border border-[#B47AFF]/30 bg-[#B47AFF]/5 p-3">
+                <div className="text-xs font-medium text-[color:var(--relay-lilac)]">1. Add this secret to your authenticator app:</div>
+                <code className="mt-1.5 block truncate rounded bg-sidebar px-2 py-1.5 font-mono text-xs text-[color:var(--relay-lilac)]">{mfa.secret}</code>
                 <div className="mt-1 truncate font-mono text-[10px] text-dim">{mfa.otpauthUri}</div>
-                <div className="mt-2 text-xs font-medium text-[#39C6D8]">2. Enter the current 6-digit code:</div>
+                <div className="mt-2 text-xs font-medium text-[color:var(--relay-lilac)]">2. Enter the current 6-digit code:</div>
                 <div className="mt-1 flex gap-2">
-                  <Input value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" className="border-[#1D2E42] bg-[#0D1622] font-mono" />
-                  <Button onClick={confirmMfa} disabled={mfaBusy || mfaCode.length !== 6} className="bg-[#39C6D8] font-medium text-[#04121A]">Verify</Button>
+                  <Input value={mfaCode} onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="123456" className="border-border bg-sidebar font-mono" />
+                  <Button onClick={confirmMfa} disabled={mfaBusy || mfaCode.length !== 6} className="bg-[#B47AFF] font-medium text-[#0A0612]">Verify</Button>
                 </div>
               </div>
             ) : null}
-            <div className="rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3 text-[11px] leading-relaxed text-dim">
+            <div className="rounded-lg border border-border bg-sidebar p-3 text-[11px] leading-relaxed text-dim">
               <KeyRound className="mr-1 inline h-3 w-3" /> Sessions are httpOnly cookies; MFA challenges block sensitive operations until passed. Passwords use scrypt hashing; provider credentials and TOTP secrets are AES-256-GCM encrypted at rest.
             </div>
           </div>
@@ -252,7 +253,7 @@ export function SettingsView() {
         <SectionCard title="Workspace">
           <div className="space-y-2 text-sm">
             {session.organizations.map((o) => (
-              <button key={o.id} onClick={() => { session.setActive(o.id); org.refetch() }} className={`flex w-full items-center justify-between rounded-lg border p-3 text-left ${o.id === session.activeOrg?.id ? 'border-[#39C6D8]/50 bg-[#39C6D8]/5' : 'border-[#1D2E42] bg-[#0D1622] hover:bg-[#142436]'}`}>
+              <button key={o.id} onClick={() => { session.setActive(o.id); org.refetch() }} className={`flex w-full items-center justify-between rounded-lg border p-3 text-left ${o.id === session.activeOrg?.id ? 'border-[#B47AFF]/50 bg-[#B47AFF]/5' : 'border-border bg-sidebar hover:bg-secondary'}`}>
                 <span className="flex items-center gap-2">
                   <Building2 className="h-4 w-4 text-dim" />
                   <span className="text-sm">{o.name}</span>
@@ -262,7 +263,7 @@ export function SettingsView() {
             ))}
             <Button
               variant="outline"
-              className="w-full border-[#1D2E42]"
+              className="w-full border-border"
               onClick={async () => {
                 const name = window.prompt('New organization name')
                 if (!name) return
@@ -271,7 +272,7 @@ export function SettingsView() {
                   await session.refresh()
                   toast.success('Organization created')
                 } catch (err) {
-                  toast.error(err instanceof Error ? err.message : 'Failed')
+                  notifyError(err)
                 }
               }}
             >
@@ -301,7 +302,7 @@ export function SettingsView() {
               disabled={!hapticsSupported()}
               onChange={(v) => updateMotionPref('haptics', v)}
             />
-            <div className="rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3 text-[11px] leading-relaxed text-dim">
+            <div className="rounded-lg border border-border bg-sidebar p-3 text-[11px] leading-relaxed text-dim">
               Your OS “reduce motion” setting always wins: when it is on, animations and haptics are disabled regardless of these toggles (WCAG 2.3.3).
             </div>
           </div>
@@ -311,19 +312,19 @@ export function SettingsView() {
           <div className="space-y-3">
             <div>
               <Label htmlFor="pw-current">Current password</Label>
-              <Input id="pw-current" type="password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} autoComplete="current-password" className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+              <Input id="pw-current" type="password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} autoComplete="current-password" className="mt-1 border-border bg-sidebar" />
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="pw-next">New password</Label>
-                <Input id="pw-next" type="password" value={pwNext} onChange={(e) => setPwNext(e.target.value)} placeholder="Minimum 10 characters" autoComplete="new-password" className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                <Input id="pw-next" type="password" value={pwNext} onChange={(e) => setPwNext(e.target.value)} placeholder="Minimum 10 characters" autoComplete="new-password" className="mt-1 border-border bg-sidebar" />
               </div>
               <div>
                 <Label htmlFor="pw-confirm">Confirm new password</Label>
-                <Input id="pw-confirm" type="password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} autoComplete="new-password" onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent instanceof KeyboardEvent && e.nativeEvent.isComposing)) changePassword() }} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                <Input id="pw-confirm" type="password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} autoComplete="new-password" onKeyDown={(e) => { if (e.key === 'Enter' && !(e.nativeEvent instanceof KeyboardEvent && e.nativeEvent.isComposing)) changePassword() }} className="mt-1 border-border bg-sidebar" />
               </div>
             </div>
-            <Button onClick={changePassword} disabled={busy || !pwCurrent || !pwNext || !pwConfirm} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Update password</Button>
+            <Button onClick={changePassword} disabled={busy || !pwCurrent || !pwNext || !pwConfirm} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Update password</Button>
           </div>
         </SectionCard>
 
@@ -332,12 +333,12 @@ export function SettingsView() {
             <div className="text-xs text-dim">Signed in as <span className="text-secondary">{session.user?.email}</span>{session.emailVerified ? '' : ' — email not yet verified'}</div>
             {!session.emailVerified ? (
               <div className="rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-[#F2BB62]"><MailCheck className="h-3.5 w-3.5" /> Verify your email</div>
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--relay-warning)]"><MailCheck className="h-3.5 w-3.5" /> Verify your email</div>
                 <p className="mt-1 text-[11px] text-[#F2BB62]/80">Unverified accounts keep working, but recovery emails cannot reach you.</p>
-                <Button size="sm" variant="outline" onClick={resendVerification} disabled={busy} className="mt-2 border-[#F2BB62]/40 text-[#F2BB62]">Resend verification link</Button>
+                <Button size="sm" variant="outline" onClick={resendVerification} disabled={busy} className="mt-2 border-[#F2BB62]/40 text-[color:var(--relay-warning)]">Resend verification link</Button>
                 {devVerifyToken ? (
                   <button
-                    className="mt-2 block w-full truncate rounded bg-[#0D1622] px-2 py-1.5 text-left font-mono text-[10px] text-[#39C6D8] hover:underline"
+                    className="mt-2 block w-full truncate rounded bg-sidebar px-2 py-1.5 text-left font-mono text-[10px] text-[color:var(--relay-lilac)] hover:underline"
                     onClick={() => { window.location.hash = `/verify/${devVerifyToken}` }}
                   >
                     #/verify/{devVerifyToken}
@@ -351,7 +352,7 @@ export function SettingsView() {
                 await session.signOut()
                 navigate('/')
               }}
-              className="w-full border-[#F27683]/40 text-[#F27683]"
+              className="w-full border-[#FF6B7D]/40 text-[color:var(--relay-danger)]"
             >
               <LogOut className="mr-2 h-4 w-4" /> Sign out
             </Button>

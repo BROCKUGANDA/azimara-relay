@@ -3,7 +3,7 @@
 // app views → batch dialog; screenshots + overflow checks.
 const { chromium } = require('playwright')
 const fs = require('fs')
-const BASE = 'http://localhost:3000'
+const BASE = process.env.RELAY_BASE_URL || 'http://localhost:3000'
 const OUT = '/tmp/render'
 fs.mkdirSync(OUT, { recursive: true })
 

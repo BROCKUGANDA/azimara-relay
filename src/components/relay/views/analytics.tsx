@@ -36,8 +36,8 @@ export function AnalyticsView() {
         breadcrumb={['Relay', 'Assurance', 'Analytics']}
         actions={
           <Select value={days} onValueChange={setDays}>
-            <SelectTrigger className="w-40 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-            <SelectContent className="border-[#1D2E42] bg-[#142436]">
+            <SelectTrigger className="w-40 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+            <SelectContent className="border-border bg-secondary">
               {[7, 30, 90, 180, 365].map((d) => <SelectItem key={d} value={String(d)}>Last {d} days</SelectItem>)}
             </SelectContent>
           </Select>
@@ -65,8 +65,8 @@ export function AnalyticsView() {
             <div className="flex h-48 items-end gap-1" role="img" aria-label="Payment volume by day">
               {(data.data?.timeline ?? []).map((t) => (
                 <div key={t.date} className="group relative flex-1">
-                  <div className="w-full rounded-t bg-gradient-to-t from-[#F17FA8]/20 to-[#F17FA8]/70 transition-all duration-150 hover:to-[#F17FA8]" style={{ height: `${Math.max(4, (t.volume / maxVolume) * 170)}px` }} />
-                  <div className="pointer-events-none absolute -top-9 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-[#1D2E42] bg-[#142436] px-2 py-1 text-[10px] group-active:block group-hover:block">
+                  <div className="w-full rounded-t bg-gradient-to-t from-[#39C6D8]/20 to-[#39C6D8]/70 transition-all duration-150 hover:to-[#39C6D8]" style={{ height: `${Math.max(4, (t.volume / maxVolume) * 170)}px` }} />
+                  <div className="pointer-events-none absolute -top-9 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-secondary px-2 py-1 text-[10px] group-active:block group-hover:block">
                     {t.date}: {t.volume.toLocaleString('en-US', { maximumFractionDigits: 2 })} ({t.count})
                   </div>
                 </div>
@@ -102,7 +102,7 @@ export function AnalyticsView() {
             {(data.data?.assetDistribution ?? []).length === 0 ? <div className="text-xs text-dim">No completed payments yet.</div> : null}
             {(data.data?.assetDistribution ?? []).map((a) => (
               <div key={a.mint} className="flex items-center justify-between text-xs">
-                <span className="text-[#39C6D8]">{a.symbol}</span>
+                <span className="text-[color:var(--relay-lilac)]">{a.symbol}</span>
                 <span className="font-mono tabular-nums text-secondary">{a.total} <span className="text-dim">({a.count}×)</span></span>
               </div>
             ))}

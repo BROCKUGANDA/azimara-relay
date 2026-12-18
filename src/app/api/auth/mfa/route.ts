@@ -12,7 +12,7 @@ const schema = z.object({
 export const POST = authRoute(
   async ({ auth, request }) => {
     const body = await readJson(request, schema)
-    const rl = rateLimit(`mfa:${clientIp(request)}`, 20, 10 * 60_000)
+    const rl = await rateLimit(`mfa:${clientIp(request)}`, 20, 10 * 60_000)
     if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many MFA attempts', 429)
     switch (body.action) {
       case 'setup': {

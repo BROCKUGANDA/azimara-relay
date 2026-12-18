@@ -20,10 +20,15 @@
 export const MOTION = {
   duration: {
     instant: 80,   // state flips: toggle, badge swap
+    micro: 90,     // focus halo, press compress
     fast: 160,     // micro: hover lift, press, tooltip
+    state: 140,    // inline state crossfade
     base: 240,     // standard transitions: dropdowns, sheets
+    panel: 220,    // glass panels, dialog surfaces
     slow: 420,     // macro: view enter, dialog, hero settle
+    view: 380,     // route/view choreography
     cinematic: 700, // hero scenes, 3D settle
+    record: 1200,  // one full settlement-record revolution (slow, calm)
   },
   easing: {
     standard: 'cubic-bezier(0.2, 0, 0, 1)',     // fast out, gentle settle
@@ -31,6 +36,8 @@ export const MOTION = {
     accelerate: 'cubic-bezier(0.5, 0, 0.75, 0.4)', // exits
     spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)', // slight overshoot — playful
     emphasized: 'cubic-bezier(0.3, 0, 0.24, 1)', // macro choreography
+    solana: 'cubic-bezier(0.16, 1, 0.24, 1)',   // lilac snap + settle
+    settle: 'cubic-bezier(0.22, 1, 0.28, 1)',   // mint terminal state
   },
 } as const
 
@@ -158,6 +165,10 @@ export const HAPTIC = {
   warning: [22, 54, 22],       // retryable failure, gate notice
   error: [32, 60, 32],         // hard failure
   approve: [12, 40, 12, 40, 26], // two-step confirm (duties separation)
+  recordSpin: [5],               // settlement record engaged
+  recordLock: [8, 28, 8],        // record reaches consensus / gate closes
+  settle: [12, 50, 20],          // terminal success onchain
+  blocked: [26, 40, 26, 40, 26], // policy / state gate denied
 } as const
 
 export type HapticEvent = keyof typeof HAPTIC

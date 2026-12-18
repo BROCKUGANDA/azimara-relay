@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useEffect, useState } from 'react'
 import { useRouter, useSession } from '@/lib/client/store'
@@ -14,8 +15,9 @@ import {
   Shield, Landmark, Workflow, BrainCircuit, Blocks, Lock, ArrowRight, Check,
   Wallet, FileCheck2, Webhook, KeyRound, Banknote, ChevronRight, Terminal, Building2, Send,
 } from 'lucide-react'
-import { Reveal, Tilt3D, MagneticButton, PulseDot } from './motion'
+import { Reveal, Tilt3D, MagneticButton, PulseDot, VinylRecord } from './motion'
 import { LogoGlyph, GlyphShield } from './glyphs'
+import { ThemeToggle } from './theme-toggle'
 
 const NAV: { path: string; label: string }[] = [
   { path: '/product', label: 'Product' },
@@ -34,7 +36,7 @@ function Logo({ size = 28 }: { size?: number }) {
     <span className="flex items-center gap-2.5">
       <LogoGlyph size={size} />
       <span className="text-[15px] font-semibold tracking-tight">
-        AZIMARA <span className="text-[#39C6D8]">RELAY</span>
+        AZIMARA <span className="text-[color:var(--relay-lilac)]">RELAY</span>
       </span>
     </span>
   )
@@ -44,7 +46,7 @@ function PublicHeader({ current }: { current: string }) {
   const { navigate } = useRouter()
   const session = useSession()
   return (
-    <header className="relay-sticky-safe sticky top-0 z-40 border-b border-[#16273C] bg-[#0A1220]/85 backdrop-blur">
+    <header className="relay-sticky-safe sticky top-0 z-40 border-b border-[color:var(--border-subtle)] bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <button onClick={() => navigate('/')} aria-label="AZIMARA RELAY home" className="shrink-0">
           <Logo />
@@ -54,15 +56,16 @@ function PublicHeader({ current }: { current: string }) {
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
-              className={`rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ${current === item.path ? 'bg-[#142436] text-[#39C6D8]' : 'text-secondary hover:bg-[#142436] hover:text-foreground'}`}
+              className={`rounded-md px-3 py-1.5 text-sm transition-colors duration-150 ${current === item.path ? 'bg-secondary text-[color:var(--relay-lilac)]' : 'text-secondary hover:bg-secondary hover:text-foreground'}`}
             >
               {item.label}
             </button>
           ))}
         </nav>
         <div className="flex min-w-0 items-center gap-2">
+          <ThemeToggle />
           {session.authenticated ? (
-            <Button onClick={() => navigate('/app')} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+            <Button onClick={() => navigate('/app')} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
               Open app <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           ) : (
@@ -70,7 +73,7 @@ function PublicHeader({ current }: { current: string }) {
               {/* Hidden on the tightest phones: the nav strip and register CTA
                   keep the header within 360px. */}
               <Button variant="ghost" onClick={() => navigate('/login')} className="px-2.5 text-xs text-secondary hover:text-foreground sm:px-4 sm:text-sm">Sign in</Button>
-              <Button onClick={() => navigate('/register')} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+              <Button onClick={() => navigate('/register')} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
                 Get started
               </Button>
             </>
@@ -79,13 +82,13 @@ function PublicHeader({ current }: { current: string }) {
       </div>
       {/* Scrollable chip strip: the 9-page top nav only fits at ≥1280px;
           everything smaller (phones + tablets) uses this strip. */}
-      <div className="flex gap-1 overflow-x-auto border-t border-[#16273C] px-4 py-2 xl:hidden" style={{ WebkitOverflowScrolling: 'touch' }}>
+      <div className="flex gap-1 overflow-x-auto border-t border-[color:var(--border-subtle)] px-4 py-2 xl:hidden" style={{ WebkitOverflowScrolling: 'touch' }}>
         {NAV.map((item) => (
           <button
             key={item.path}
             onClick={() => navigate(item.path)}
             aria-current={current === item.path ? 'page' : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-xs ${current === item.path ? 'bg-[#142436] text-[#39C6D8]' : 'text-secondary'}`}
+            className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-xs ${current === item.path ? 'bg-secondary text-[color:var(--relay-lilac)]' : 'text-secondary'}`}
           >
             {item.label}
           </button>
@@ -98,7 +101,7 @@ function PublicHeader({ current }: { current: string }) {
 function Footer() {
   const { navigate } = useRouter()
   return (
-    <footer className="mt-auto border-t border-[#16273C] bg-[#0D1622]">
+    <footer className="mt-auto border-t border-[color:var(--border-subtle)] bg-sidebar">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-4">
         <div>
           <Logo size={22} />
@@ -109,23 +112,23 @@ function Footer() {
         <div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary">Product</div>
           {[['/product', 'Product'], ['/treasury', 'Treasury'], ['/payouts', 'Batch payouts'], ['/intelligence', 'Relay Intelligence'], ['/pricing', 'Pricing']].map(([p, l]) => (
-            <button key={p} onClick={() => navigate(p)} className="block py-1 text-xs text-dim hover:text-[#39C6D8]">{l}</button>
+            <button key={p} onClick={() => navigate(p)} className="block py-1 text-xs text-dim hover:text-[color:var(--relay-lilac)]">{l}</button>
           ))}
         </div>
         <div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary">Developers</div>
           {[['/integrations', 'Integrations'], ['/developers', 'API reference'], ['/security', 'Security']].map(([p, l]) => (
-            <button key={p} onClick={() => navigate(p)} className="block py-1 text-xs text-dim hover:text-[#39C6D8]">{l}</button>
+            <button key={p} onClick={() => navigate(p)} className="block py-1 text-xs text-dim hover:text-[color:var(--relay-lilac)]">{l}</button>
           ))}
         </div>
         <div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-secondary">Legal & company</div>
           {[['/legal/privacy', 'Privacy'], ['/legal/terms', 'Terms'], ['/company', 'AI Azimara'], ['/contact', 'Contact']].map(([p, l]) => (
-            <button key={p} onClick={() => navigate(p)} className="block py-1 text-xs text-dim hover:text-[#39C6D8]">{l}</button>
+            <button key={p} onClick={() => navigate(p)} className="block py-1 text-xs text-dim hover:text-[color:var(--relay-lilac)]">{l}</button>
           ))}
         </div>
       </div>
-      <div className="border-t border-[#16273C] px-4 py-4 text-center text-[11px] text-dim sm:px-6">
+      <div className="border-t border-[color:var(--border-subtle)] px-4 py-4 text-center text-[11px] text-dim sm:px-6">
         {/* GEO: consistent entity + locality signal on every page. */}
         <address className="not-italic">
           AI Azimara · AZIMARA RELAY — Dubai, United Arab Emirates
@@ -140,16 +143,25 @@ function Footer() {
 
 function Hero({ eyebrow, title, sub }: { eyebrow: string; title: string; sub: string }) {
   return (
-    <div className="relay-radial relative overflow-hidden border-b border-[#16273C]">
+    <div className="relay-radial relative overflow-hidden border-b border-[color:var(--border-subtle)]">
+      {/* Art-directed settlement rail artwork. Decorative, low contrast, and
+          always behind the readable copy column. */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-40"
+        style={{ backgroundImage: 'url(/brand/hero-onchain.png)', backgroundSize: 'cover', backgroundPosition: 'center' }}
+        aria-hidden
+      />
       {/* Ambient aurora wash — breathes between 55% and 100% opacity. */}
       <div className="relay-aurora" aria-hidden />
+      {/* Agent-mesh lattice: drifting nodes over the substrate. */}
+      <div className="relay-mesh" aria-hidden />
       <div className="relay-grid-bg">
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           {/* Copy column — staggered entrance choreography. */}
           <div className="text-center lg:text-left">
             <Reveal variant="fade">
-              <Badge variant="outline" className="border-[#39C6D8]/40 bg-[#39C6D8]/10 text-[#39C6D8]">
-                <PulseDot className="mr-1.5" color="#39C6D8" size={6} /> {eyebrow}
+              <Badge variant="outline" className="border-[#B47AFF]/40 bg-[#B47AFF]/10 text-[color:var(--relay-lilac)]">
+                <PulseDot className="mr-1.5" color="#B47AFF" size={6} /> {eyebrow}
               </Badge>
             </Reveal>
             <Reveal variant="rise" delay={80}>
@@ -178,42 +190,51 @@ function HeroScene() {
         {/* Orbit ring system */}
         <div className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2">
           <svg viewBox="0 0 320 320" className="relay-orbit h-full w-full opacity-60">
-            <ellipse cx="160" cy="160" rx="150" ry="58" fill="none" stroke="#39C6D8" strokeOpacity="0.28" strokeWidth="1" strokeDasharray="2 6" />
+            <ellipse cx="160" cy="160" rx="150" ry="58" fill="none" stroke="#B47AFF" strokeOpacity="0.28" strokeWidth="1" strokeDasharray="2 6" />
           </svg>
           <svg viewBox="0 0 320 320" className="relay-orbit-rev absolute inset-0 h-full w-full opacity-40">
-            <ellipse cx="160" cy="160" rx="120" ry="104" fill="none" stroke="#F17FA8" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="3 9" />
+            <ellipse cx="160" cy="160" rx="120" ry="104" fill="none" stroke="#39C6D8" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="3 9" />
           </svg>
           {/* Nodes riding the orbits */}
-          <span className="absolute left-[6%] top-[46%] h-2.5 w-2.5 rounded-full bg-[#39C6D8] shadow-[0_0_12px_rgba(57,198,216,0.9)]" />
-          <span className="absolute right-[9%] top-[24%] h-2 w-2 rounded-full bg-[#F17FA8] shadow-[0_0_10px_rgba(241,127,168,0.9)]" />
+          <span className="absolute left-[6%] top-[46%] h-2.5 w-2.5 rounded-full bg-[#B47AFF] shadow-[0_0_12px_rgba(180,122,255,0.9)]" />
+          <span className="absolute right-[9%] top-[24%] h-2 w-2 rounded-full bg-[#39C6D8] shadow-[0_0_10px_rgba(57,198,216,0.9)]" />
         </div>
         {/* Floating payment console */}
         <div className="relay-float absolute left-1/2 top-1/2 w-[290px] -translate-x-1/2 -translate-y-1/2" style={{ transform: 'translate(-50%, -50%)' }}>
           <div
-            className="relay-glow-border rounded-2xl border border-[#1D2E42] bg-[#101C2C]/90 p-4 shadow-[0_30px_60px_rgba(0,0,0,0.5)] backdrop-blur"
+            className="relay-glow-border relay-glass rounded-2xl p-4 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
             style={{ transform: 'rotateX(7deg) rotateY(-6deg)', transformStyle: 'preserve-3d' }}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <LogoGlyph size={20} />
-                <span className="text-[11px] font-semibold tracking-tight">AZIMARA <span className="text-[#39C6D8]">RELAY</span></span>
+                <span className="text-[11px] font-semibold tracking-tight">AZIMARA <span className="text-[color:var(--relay-lilac)]">RELAY</span></span>
               </div>
-              <span className="rounded-full border border-[#2ED3A6]/30 bg-[#2ED3A6]/10 px-2 py-0.5 text-[9px] font-medium text-[#2ED3A6]">SETTLED</span>
+              <span className="rounded-full border border-[#14F195]/30 bg-[#14F195]/10 px-2 py-0.5 text-[9px] font-medium text-[color:var(--relay-success)]">SETTLED</span>
             </div>
-            <div className="mt-4 rounded-lg border border-[#16273C] bg-[#0D1622] p-3">
+            <div className="mt-4 rounded-lg border border-[color:var(--border-subtle)] bg-sidebar p-3">
               <div className="flex items-center justify-between text-[10px] text-dim">
                 <span>Relay payment · RPY-8841</span>
                 <span className="font-mono">USDC</span>
               </div>
               <div className="mt-2 flex items-end justify-between">
                 <div>
-                  <div className="text-xl font-semibold tabular-nums text-[#39C6D8]">24,850.00</div>
+                  <div className="text-xl font-semibold tabular-nums text-[color:var(--relay-lilac)]">24,850.00</div>
                   <div className="mt-0.5 text-[10px] text-dim">Vendor distribution · 12 recipients</div>
                 </div>
                 <svg width="92" height="30" viewBox="0 0 92 30" fill="none">
-                  <path d="M2 24 C 14 22, 18 12, 30 14 S 52 20, 62 12 S 82 4, 90 6" stroke="#39C6D8" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M2 24 C 14 22, 18 12, 30 14 S 52 20, 62 12 S 82 4, 90 6" stroke="#B47AFF" strokeWidth="1.6" strokeLinecap="round" />
                 </svg>
               </div>
+            </div>
+            {/* Settlement record — the vinyl motif in its committed state. */}
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-[color:var(--border-subtle)] bg-sidebar px-3 py-2">
+              <VinylRecord state="settled" size={26} />
+              <div className="min-w-0">
+                <div className="text-[10px] font-semibold">Settlement record committed</div>
+                <div className="truncate font-mono text-[9px] text-dim">finalized · 3 approval nodes</div>
+              </div>
+              <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-[color:var(--relay-success)]" />
             </div>
             {/* Approval chain — the maker-checker story in miniature. */}
             <div className="mt-3 flex items-center gap-1.5">
@@ -221,7 +242,7 @@ function HeroScene() {
                 <div key={s} className="flex flex-1 items-center gap-1.5">
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: i < 3 ? '#2ED3A6' : '#1D2E42', boxShadow: i < 3 ? '0 0 6px rgba(46,211,166,0.8)' : 'none' }}
+                    style={{ backgroundColor: i < 3 ? '#14F195' : '#223049', boxShadow: i < 3 ? '0 0 6px rgba(20,241,149,0.8)' : 'none' }}
                   />
                   <span className="text-[9px] text-dim">{s}</span>
                 </div>
@@ -230,13 +251,13 @@ function HeroScene() {
           </div>
         </div>
         {/* Floating satellite tiles */}
-        <div className="relay-float-slow absolute left-[2%] top-[12%] rounded-xl border border-[#1D2E42] bg-[#101C2C]/85 px-3 py-2 shadow-lg backdrop-blur" style={{ animationDelay: '0.8s' }}>
+        <div className="relay-float-slow absolute left-[2%] top-[12%] rounded-xl border border-border bg-card/85 px-3 py-2 shadow-lg backdrop-blur" style={{ animationDelay: '0.8s' }}>
           <div className="text-[9px] text-dim">Policy engine</div>
-          <div className="mt-0.5 text-[11px] font-semibold text-[#8AA2F0]">2-of-3 approvers</div>
+          <div className="mt-0.5 text-[11px] font-semibold text-[color:var(--brand-blue)]">2-of-3 approvers</div>
         </div>
-        <div className="relay-float-slow absolute bottom-[8%] right-[2%] rounded-xl border border-[#1D2E42] bg-[#101C2C]/85 px-3 py-2 shadow-lg backdrop-blur" style={{ animationDelay: '1.6s' }}>
+        <div className="relay-float-slow absolute bottom-[8%] right-[2%] rounded-xl border border-border bg-card/85 px-3 py-2 shadow-lg backdrop-blur" style={{ animationDelay: '1.6s' }}>
           <div className="text-[9px] text-dim">Non-custodial</div>
-          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[#2ED3A6]"><GlyphShield size={11} /> Keys stay yours</div>
+          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[color:var(--relay-success)]"><GlyphShield size={11} /> Keys stay yours</div>
         </div>
       </div>
     </div>
@@ -249,8 +270,8 @@ function FeatureGrid({ items }: { items: { icon: React.ReactNode; title: string;
       {items.map((f, i) => (
         <Reveal key={f.title} variant="rise" delay={(i % 3) * 90} as="div">
           <Tilt3D max={4} glare className="h-full">
-            <Card className="h-full border-[#1D2E42] bg-[#101C2C] p-5 transition-colors duration-150 hover:border-[#39C6D8]/25 hover:bg-[#142436]">
-              <div className="text-[#39C6D8] drop-shadow-[0_0_10px_rgba(57,198,216,0.4)]">{f.icon}</div>
+            <Card className="h-full border-border bg-card p-5 transition-colors duration-150 hover:border-[#B47AFF]/25 hover:bg-secondary">
+              <div className="text-[color:var(--relay-lilac)] drop-shadow-[0_0_10px_rgba(180,122,255,0.4)]">{f.icon}</div>
               <h3 className="mt-3 text-sm font-semibold">{f.title}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-dim">{f.body}</p>
             </Card>
@@ -284,14 +305,14 @@ function TrustMarquee() {
     <span
       key={`${text}-${hidden ? 'dup' : 'orig'}`}
       aria-hidden={hidden || undefined}
-      className="mx-2 inline-flex shrink-0 items-center gap-2 rounded-full border border-[#1D2E42] bg-[#101C2C]/80 px-3.5 py-1.5 text-[11px] text-secondary"
+      className="mx-2 inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card/80 px-3.5 py-1.5 text-[11px] text-secondary"
     >
-      <PulseDot color="#39C6D8" size={5} />
+      <PulseDot color="#B47AFF" size={5} />
       {text}
     </span>
   )
   return (
-    <div className="relay-marquee border-b border-[#16273C] bg-[#0D1622]/70 py-3" role="presentation">
+    <div className="relay-marquee border-b border-[color:var(--border-subtle)] bg-sidebar/70 py-3" role="presentation">
       <div className="relay-marquee-track">
         {TRUST_ITEMS.map((t) => chip(t))}
         {TRUST_ITEMS.map((t) => chip(t, true))}
@@ -310,10 +331,10 @@ function Cta({ title, sub, primary, secondary, primaryTo = '/register', secondar
           <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-secondary">{sub}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <MagneticButton onClick={() => navigate(primaryTo)} hapticEvent="select" className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#39C6D8] px-4 text-sm font-medium text-[#04121A] shadow-[0_0_24px_rgba(57,198,216,0.3)] transition-colors hover:bg-[#39C6D8]/90">
+            <MagneticButton onClick={() => navigate(primaryTo)} hapticEvent="select" className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#B47AFF] px-4 text-sm font-medium text-[#0A0612] shadow-[0_0_24px_rgba(180,122,255,0.3)] transition-colors hover:bg-[#B47AFF]/90">
               {primary} <ArrowRight className="h-4 w-4" />
             </MagneticButton>
-            <MagneticButton onClick={() => navigate(secondaryTo)} strength={5} className="inline-flex h-10 items-center justify-center rounded-md border border-[#1D2E42] bg-transparent px-4 text-sm font-medium text-secondary transition-colors hover:text-foreground">
+            <MagneticButton onClick={() => navigate(secondaryTo)} strength={5} className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-transparent px-4 text-sm font-medium text-secondary transition-colors hover:text-foreground">
               {secondary}
             </MagneticButton>
           </div>
@@ -325,7 +346,7 @@ function Cta({ title, sub, primary, secondary, primaryTo = '/register', secondar
 
 function Page({ path, children }: { path: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#0A1220]">
+    <div className="flex min-h-screen flex-col bg-background">
       <PublicHeader current={path.replace('/', '')} />
       <main className="flex-1">{children}</main>
       <Footer />
@@ -390,11 +411,11 @@ function FaqSection() {
     }
   }, [])
   return (
-    <section className="border-y border-[#16273C] bg-[#0D1622]" aria-labelledby="faq-heading">
+    <section className="border-y border-[color:var(--border-subtle)] bg-sidebar" aria-labelledby="faq-heading">
       <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
         <h2 id="faq-heading" className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
         <p className="mt-2 text-sm text-secondary">Direct answers about custody, approvals, UAE availability, supported assets and pricing.</p>
-        <div className="mt-8 divide-y divide-[#16273C]">
+        <div className="mt-8 divide-y divide-[#182438]">
           {FAQ_ITEMS.map((f) => (
             <div key={f.q} className="py-5" itemScope itemProp="mainEntity" itemType="https://schema.org/Question">
               <h3 className="text-sm font-semibold" itemProp="name">{f.q}</h3>
@@ -433,7 +454,7 @@ function Home() {
           ]}
         />
       </section>
-      <section className="border-y border-[#16273C] bg-[#0D1622]">
+      <section className="border-y border-[color:var(--border-subtle)] bg-sidebar">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
           {[
             ['The problem', 'Wallets, spreadsheets, chat approvals and block explorers create duplicate payments, invalid addresses, missing approvals and manual reconciliation.'],
@@ -442,7 +463,7 @@ function Home() {
             ['The standard', 'Built as commercial infrastructure: failure recovery, auditability, entitlements and deployment hygiene from day one.'],
           ].map(([t, b]) => (
             <div key={t}>
-              <div className="text-sm font-semibold text-[#39C6D8]">{t}</div>
+              <div className="text-sm font-semibold text-[color:var(--relay-lilac)]">{t}</div>
               <p className="mt-2 text-xs leading-relaxed text-dim">{b}</p>
             </div>
           ))}
@@ -477,14 +498,14 @@ function ProductPage() {
             ['Relay Intelligence', 'Natural-language operations with structured proposals, deterministic validation, evidence references and human approval handoff.'],
             ['Reconciliation & reporting', 'Provider sync, chain evidence, ledger entries, fee records, settlement records, exportable financial reports.'],
           ].map(([t, b]) => (
-            <Card key={t} className="border-[#1D2E42] bg-[#101C2C] p-5">
-              <h3 className="text-sm font-semibold text-[#39C6D8]">{t}</h3>
+            <Card key={t} className="border-border bg-card p-5">
+              <h3 className="text-sm font-semibold text-[color:var(--relay-lilac)]">{t}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-dim">{b}</p>
             </Card>
           ))}
         </div>
-        <div className="mt-10 rounded-xl border border-[#39C6D8]/30 bg-[#39C6D8]/5 p-5 text-sm text-secondary">
-          <span className="font-semibold text-[#39C6D8]">Non-custodial by construction:</span> no customer seed phrases or private keys are ever requested or stored; wallet connection is not transfer authorization; AI output is never payment permission.
+        <div className="mt-10 rounded-xl border border-[#B47AFF]/30 bg-[#B47AFF]/5 p-5 text-sm text-secondary">
+          <span className="font-semibold text-[color:var(--relay-lilac)]">Non-custodial by construction:</span> no customer seed phrases or private keys are ever requested or stored; wallet connection is not transfer authorization; AI output is never payment permission.
         </div>
       </section>
       <Cta title="See the full lifecycle in your own workspace" sub="The free workspace includes the complete payment pipeline with plan-based limits." primary="Start now" secondary="Contact sales" />
@@ -524,15 +545,15 @@ function PayoutsPage() {
             ['Independently tracked routes', 'Provider capability limits are configuration: a transfer reference supports up to 20 destinations, so larger batches split into multiple independently tracked routes.'],
             ['Per-item outcomes', 'Error isolation means one failed payout never hides another. Every item carries its own payment record, signature history and settlement state.'],
           ].map(([t, b]) => (
-            <Card key={t} className="border-[#1D2E42] bg-[#101C2C] p-5">
-              <h3 className="text-sm font-semibold text-[#39C6D8]">{t}</h3>
+            <Card key={t} className="border-border bg-card p-5">
+              <h3 className="text-sm font-semibold text-[color:var(--relay-lilac)]">{t}</h3>
               <p className="mt-1.5 text-xs leading-relaxed text-dim">{b}</p>
             </Card>
           ))}
         </div>
-        <div className="mt-8 rounded-xl border border-[#1D2E42] bg-[#101C2C] p-5">
+        <div className="mt-8 rounded-xl border border-border bg-card p-5">
           <div className="text-xs font-semibold uppercase tracking-wide text-dim">CSV format</div>
-          <pre className="mt-2 min-w-0 overflow-x-auto rounded-lg bg-[#0A1220] p-3 font-mono text-xs text-[#39C6D8]">name,address,amount
+          <pre className="mt-2 min-w-0 overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs text-[color:var(--relay-lilac)]">name,address,amount
 Acme Contributions,9xQeWvG816bUx9EPjHmaTprYpRxpVkYnTdC8kP7d2wTE,1250.50
 Lab Services LLC,4Nd1mBQtrMJVYVfKf2PJy9NZBCZd2ZQhRZk3Z5nL6dWx,892.25</pre>
           <p className="mt-2 text-xs text-dim">Amounts are parsed as exact decimals in the token&apos;s base units — never floating point.</p>
@@ -548,14 +569,14 @@ function IntelligencePage() {
     <Page path="/intelligence">
       <Hero eyebrow="Relay Intelligence" title="An AI assistant with no signing authority and no custody" sub="Prepare approved contributor payments, flag duplicates, explain fees and failures — every proposal carries evidence and requires explicit human approval." />
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <Card className="mx-auto max-w-3xl border-[#8AA2F0]/30 bg-[#101C2C] p-6">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[#8AA2F0]">Example request</div>
+        <Card className="mx-auto max-w-3xl border-[#8AA2F0]/30 bg-card p-6">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[color:var(--brand-blue)]">Example request</div>
           <p className="mt-2 font-mono text-sm text-secondary">“Prepare the approved contributor payments for this month, flag duplicate recipients and leave the required operating reserve untouched.”</p>
           <div className="mt-4 space-y-2 text-xs text-dim">
-            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ED3A6]" /> Reads only your authorized records, summarized deterministically.</div>
-            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ED3A6]" /> Proposes a batch; amounts recalculated in exact base units by code, never by the model.</div>
-            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ED3A6]" /> Validates against your approval policy before anything reaches the approval queue.</div>
-            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ED3A6]" /> Cannot sign, cannot approve, cannot bypass policy. Accept a proposal and it becomes normal payments — approvals still apply.</div>
+            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--relay-success)]" /> Reads only your authorized records, summarized deterministically.</div>
+            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--relay-success)]" /> Proposes a batch; amounts recalculated in exact base units by code, never by the model.</div>
+            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--relay-success)]" /> Validates against your approval policy before anything reaches the approval queue.</div>
+            <div className="flex items-start gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--relay-success)]" /> Cannot sign, cannot approve, cannot bypass policy. Accept a proposal and it becomes normal payments — approvals still apply.</div>
           </div>
         </Card>
         <div className="mt-10">
@@ -589,7 +610,7 @@ function IntegrationsPage() {
             { icon: <Webhook className="h-6 w-6" />, title: 'Webhooks', body: 'HMAC-SHA256 signatures verified against the raw body with timing-safe comparison; every delivery persisted before processing; reconciliation jobs as the authoritative fallback.' },
           ]}
         />
-        <div className="mt-8 rounded-xl border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-4 text-xs text-[#F2BB62]">
+        <div className="mt-8 rounded-xl border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-4 text-xs text-[color:var(--relay-warning)]">
           Launch posture: subscription collection already settles on Solana mainnet-beta (USDC to the platform treasury, verified on-chain). Third-party payment routing stays credential-gated until current provider audit reports, program deployment information, vulnerability-disclosure arrangements and recovery documentation are in place — nothing is simulated in the meantime.
         </div>
       </section>
@@ -605,25 +626,25 @@ function DevelopersPage() {
       <Hero eyebrow="API" title="A documented, versioned API for your own tooling" sub="Session-scoped application endpoints plus key-scoped developer endpoints, both speaking the same error envelope." />
       <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card className="border-[#1D2E42] bg-[#101C2C] p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold"><Terminal className="h-4 w-4 text-[#39C6D8]" /> Application API</div>
-            <p className="mt-2 text-xs text-dim">Cookie-session authenticated. Organization context via the <code className="font-mono text-[#39C6D8]">X-Organization-Id</code> header. RBAC enforced server-side.</p>
-            <pre className="mt-3 min-w-0 overflow-x-auto rounded-lg bg-[#0A1220] p-3 font-mono text-[11px] leading-relaxed text-[#8FA5BC]">GET /api/payments?status=PENDING_APPROVAL
+          <Card className="border-border bg-card p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold"><Terminal className="h-4 w-4 text-[color:var(--relay-lilac)]" /> Application API</div>
+            <p className="mt-2 text-xs text-dim">Cookie-session authenticated. Organization context via the <code className="font-mono text-[color:var(--relay-lilac)]">X-Organization-Id</code> header. RBAC enforced server-side.</p>
+            <pre className="mt-3 min-w-0 overflow-x-auto rounded-lg bg-background p-3 font-mono text-[11px] leading-relaxed text-[#8FA5BC]">GET /api/payments?status=PENDING_APPROVAL
 POST /api/payments
 POST /api/payments/:id/quote
 POST /api/payments/:id/approve
 POST /api/batches/preview</pre>
           </Card>
-          <Card className="border-[#1D2E42] bg-[#101C2C] p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4 text-[#F17FA8]" /> Developer API (v1)</div>
-            <p className="mt-2 text-xs text-dim">API keys with explicit scopes: <code className="font-mono text-[#F17FA8]">payments:read</code>, <code className="font-mono text-[#F17FA8]">payments:create</code>, <code className="font-mono text-[#F17FA8]">recipients:read</code>, <code className="font-mono text-[#F17FA8]">recipients:create</code>.</p>
-            <pre className="mt-3 min-w-0 overflow-x-auto rounded-lg bg-[#0A1220] p-3 font-mono text-[11px] leading-relaxed text-[#8FA5BC]">curl -H &quot;Authorization: Bearer rk_test_…&quot; \\
+          <Card className="border-border bg-card p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4 text-[color:var(--relay-teal)]" /> Developer API (v1)</div>
+            <p className="mt-2 text-xs text-dim">API keys with explicit scopes: <code className="font-mono text-[color:var(--relay-teal)]">payments:read</code>, <code className="font-mono text-[color:var(--relay-teal)]">payments:create</code>, <code className="font-mono text-[color:var(--relay-teal)]">recipients:read</code>, <code className="font-mono text-[color:var(--relay-teal)]">recipients:create</code>.</p>
+            <pre className="mt-3 min-w-0 overflow-x-auto rounded-lg bg-background p-3 font-mono text-[11px] leading-relaxed text-[#8FA5BC]">curl -H &quot;Authorization: Bearer rk_test_…&quot; \\
   /api/v1/recipients</pre>
           </Card>
         </div>
-        <Card className="mt-4 border-[#1D2E42] bg-[#101C2C] p-5">
+        <Card className="mt-4 border-border bg-card p-5">
           <div className="text-sm font-semibold">Error envelope</div>
-          <pre className="mt-2 min-w-0 overflow-x-auto rounded-lg bg-[#0A1220] p-3 font-mono text-[11px] text-[#8FA5BC]">{`{
+          <pre className="mt-2 min-w-0 overflow-x-auto rounded-lg bg-background p-3 font-mono text-[11px] text-[#8FA5BC]">{`{
   "error": {
     "code": "PAYMENT_VALIDATION_FAILED",
     "message": "The payment could not be validated.",
@@ -631,10 +652,10 @@ POST /api/batches/preview</pre>
     "details": []
   }
 }`}</pre>
-          <p className="mt-2 text-xs text-dim">The full OpenAPI specification is served from <code className="font-mono text-[#39C6D8]">/api/openapi</code>. All requests are rate-limited and logged.</p>
+          <p className="mt-2 text-xs text-dim">The full OpenAPI specification is served from <code className="font-mono text-[color:var(--relay-lilac)]">/api/openapi</code>. All requests are rate-limited and logged.</p>
         </Card>
         <div className="mt-6 text-center">
-          <Button onClick={() => navigate('/register')} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Get API keys</Button>
+          <Button onClick={() => navigate('/register')} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Get API keys</Button>
         </div>
       </section>
     </Page>
@@ -657,9 +678,9 @@ function SecurityPage() {
           ]}
         />
         <div className="mt-8 space-y-3 text-xs leading-relaxed text-dim">
-          <p><span className="font-semibold text-[#F2BB62]">Risk disclosures:</span> Routing does not guarantee anonymity or regulatory clearance; public-chain traceability remains. The interface makes no sanctions or legal-immunity claims. Digital assets are volatile and involve risk of loss.</p>
-          <p><span className="font-semibold text-[#F2BB62]">Protocol dependency:</span> Payment routing depends on third-party routing programs. Published provider security documentation has advised caution until audit reports are available; Relay gates mainnet routing support on current audit and recovery documentation. Relay never claims a third-party protocol is audited when it is not.</p>
-          <p><span className="font-semibold text-[#F2BB62]">Reporting:</span> Security issues can be reported through the contact page; we ask for responsible disclosure and will acknowledge receipt.</p>
+          <p><span className="font-semibold text-[color:var(--relay-warning)]">Risk disclosures:</span> Routing does not guarantee anonymity or regulatory clearance; public-chain traceability remains. The interface makes no sanctions or legal-immunity claims. Digital assets are volatile and involve risk of loss.</p>
+          <p><span className="font-semibold text-[color:var(--relay-warning)]">Protocol dependency:</span> Payment routing depends on third-party routing programs. Published provider security documentation has advised caution until audit reports are available; Relay gates mainnet routing support on current audit and recovery documentation. Relay never claims a third-party protocol is audited when it is not.</p>
+          <p><span className="font-semibold text-[color:var(--relay-warning)]">Reporting:</span> Security issues can be reported through the contact page; we ask for responsible disclosure and will acknowledge receipt.</p>
         </div>
       </section>
       <Cta title="Security questions?" sub="We publish our boundaries plainly and prefer over-disclosure." primary="Contact the team" secondary="Review the product" secondaryTo="/product" />
@@ -684,8 +705,8 @@ function PricingPage() {
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {PLANS.map((p) => (
-            <Card key={p.id} className={`relative border p-5 ${p.featured ? 'border-[#39C6D8]/50 bg-[#101C2C]' : 'border-[#1D2E42] bg-[#101C2C]'}`}>
-              {p.featured ? <Badge className="absolute -top-2.5 right-4 border-0 bg-[#39C6D8] text-[#04121A]">Most popular</Badge> : null}
+            <Card key={p.id} className={`relative border p-5 ${p.featured ? 'border-[#B47AFF]/50 bg-card' : 'border-border bg-card'}`}>
+              {p.featured ? <Badge className="absolute -top-2.5 right-4 border-0 bg-[#B47AFF] text-[#0A0612]">Most popular</Badge> : null}
               <div className="text-sm font-semibold">{p.name}</div>
               <div className="mt-2 text-3xl font-semibold tabular-nums">
                 {p.price}<span className="text-sm font-normal text-dim">{p.price !== 'Custom' ? '/mo' : ''}</span>
@@ -694,14 +715,14 @@ function PricingPage() {
               <ul className="mt-4 space-y-1.5">
                 {p.items.map((i) => (
                   <li key={i} className="flex items-start gap-2 text-xs text-secondary">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ED3A6]" /> {i}
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--relay-success)]" /> {i}
                   </li>
                 ))}
               </ul>
               <Button
                 onClick={() => navigate(p.price === 'Custom' ? '/contact' : '/register')}
                 variant={p.featured ? 'default' : 'outline'}
-                className={`mt-5 w-full ${p.featured ? 'bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90' : 'border-[#1D2E42]'}`}
+                className={`mt-5 w-full ${p.featured ? 'bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90' : 'border-border'}`}
               >
                 {p.price === 'Custom' ? 'Talk to us' : 'Start with ' + p.name}
               </Button>
@@ -735,8 +756,8 @@ function CompanyPage() {
         </p>
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[['Accountability', 'Every payment operation is attributable, reviewable and reconcilable.'], ['Custody discipline', 'We never hold customer funds and never want to.'], ['Honesty', 'Unverified functionality is reported as unverified.']].map(([t, b]) => (
-            <Card key={t} className="border-[#1D2E42] bg-[#101C2C] p-4">
-              <div className="text-sm font-semibold text-[#39C6D8]">{t}</div>
+            <Card key={t} className="border-border bg-card p-4">
+              <div className="text-sm font-semibold text-[color:var(--relay-lilac)]">{t}</div>
               <p className="mt-1 text-xs text-dim">{b}</p>
             </Card>
           ))}
@@ -756,14 +777,14 @@ function ContactPage() {
       <Hero eyebrow="Contact" title="Talk to the AZIMARA RELAY team" sub="Sales, integrations, security disclosure and enterprise deployments." />
       <section className="mx-auto max-w-xl px-4 py-14 sm:px-6">
         {sent ? (
-          <Card className="border-[#2ED3A6]/40 bg-[#2ED3A6]/5 p-6 text-center text-sm">
-            <Check className="mx-auto h-8 w-8 text-[#2ED3A6]" />
+          <Card className="border-[#14F195]/40 bg-[#14F195]/5 p-6 text-center text-sm">
+            <Check className="mx-auto h-8 w-8 text-[color:var(--relay-success)]" />
             <div className="mt-3 font-medium">Message recorded</div>
             <p className="mt-1 text-xs text-dim">
               Thank you — your message is saved with reference <span className="font-mono text-[10px] text-secondary">{sent.reference}</span>. The team reviews requests in order and will respond by email.
             </p>
             {!sent.inboxNotified ? (
-              <p className="mt-2 text-[11px] text-[#F2BB62]">
+              <p className="mt-2 text-[11px] text-[color:var(--relay-warning)]">
                 {sent.inboxConfigured
                   ? 'The team inbox notification is pending delivery — your message is safely recorded and will be picked up.'
                   : 'An email delivery provider is not configured in this environment — your message is recorded in the request pipeline and reviewed from there.'}
@@ -772,14 +793,14 @@ function ContactPage() {
             <Button variant="outline" className="mt-4 border-[#263249]" onClick={() => setSent(null)}>Send another message</Button>
           </Card>
         ) : (
-          <Card className="border-[#1D2E42] bg-[#101C2C] p-6">
+          <Card className="border-border bg-card p-6">
             <div className="space-y-3">
-              <Input placeholder="Your name" maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="border-[#1D2E42] bg-[#0D1622]" />
-              <Input placeholder="Work email" type="email" maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="border-[#1D2E42] bg-[#0D1622]" />
-              <Input placeholder="Company / organization (optional)" maxLength={120} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="border-[#1D2E42] bg-[#0D1622]" />
+              <Input placeholder="Your name" maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="border-border bg-sidebar" />
+              <Input placeholder="Work email" type="email" maxLength={200} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="border-border bg-sidebar" />
+              <Input placeholder="Company / organization (optional)" maxLength={120} value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="border-border bg-sidebar" />
               <Select value={form.topic} onValueChange={(v) => setForm({ ...form, topic: v })}>
-                <SelectTrigger className="border-[#1D2E42] bg-[#0D1622]" aria-label="Topic"><SelectValue /></SelectTrigger>
-                <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                <SelectTrigger className="border-border bg-sidebar" aria-label="Topic"><SelectValue /></SelectTrigger>
+                <SelectContent className="border-border bg-secondary">
                   <SelectItem value="general">General inquiry</SelectItem>
                   <SelectItem value="sales">Sales &amp; enterprise</SelectItem>
                   <SelectItem value="integrations">Integrations</SelectItem>
@@ -787,7 +808,7 @@ function ContactPage() {
                   <SelectItem value="support">Product support</SelectItem>
                 </SelectContent>
               </Select>
-              <Textarea placeholder="What are you trying to solve?" rows={5} maxLength={4000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="border-[#1D2E42] bg-[#0D1622]" />
+              <Textarea placeholder="What are you trying to solve?" rows={5} maxLength={4000} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className="border-border bg-sidebar" />
               <Button
                 onClick={async () => {
                   const emailOk = /^\S+@\S+\.\S+$/.test(form.email.trim())
@@ -812,13 +833,13 @@ function ContactPage() {
                     if (!res.ok) throw new Error(payload.error?.message ?? 'Could not send the message')
                     setSent({ reference: payload.data!.reference, inboxNotified: payload.data!.inboxNotified, inboxConfigured: payload.data!.inboxConfigured })
                   } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Could not send the message')
+                    notifyError(err)
                   } finally {
                     setBusy(false)
                   }
                 }}
                 disabled={busy}
-                className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"
+                className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"
               >
                 <Send className="mr-2 h-4 w-4" /> {busy ? 'Sending…' : 'Send message'}
               </Button>

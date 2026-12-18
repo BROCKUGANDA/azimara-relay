@@ -16,15 +16,18 @@
 // a transfer does not match, the caller gets a typed error and the invoice
 // stays pending. Unmatched incoming deposits are recorded, never dropped.
 
-import { createHash } from 'crypto'
+import { createHash, randomUUID } from 'crypto'
+import { Prisma } from '@prisma/client'
 import bs58 from 'bs58'
 import { env } from './env'
 import { db } from './db'
 import { rpc, rpcHealthy, explorerTxUrl, explorerAddressUrl } from './solana'
 import { PLANS, entitlementsFor, type PlanId } from './entitlements'
+import { paystackAmountSubunits, paystackConfig } from './paystack'
 import { formatBaseUnits } from './money'
 import { ApiError } from './api'
 import { audit, notify } from './audit'
+import { safeJsonParse } from './safe-json'
 
 // ─── Chain constants ─────────────────────────────────────────────────────────
 
@@ -298,6 +301,9 @@ export type SerializedInvoice = {
   treasuryAddress: string
   treasuryAta: string
   status: string
+  provider: string
+  providerReference: string | null
+  checkoutUrl: string | null
   payUri: string
   explorerTreasury: string
   confirmedSignature: string | null
@@ -311,10 +317,42 @@ type InvoiceRow = {
   id: string; orgId: string; kind: string; plan: string; months: number
   amountBaseUnits: string; currency: string; network: string; treasuryAddress: string
   status: string; confirmedSignature: string | null; confirmedAt: Date | null
+  provider?: string | null; providerReference?: string | null; paidAmount?: string | null; paidCurrency?: string | null
+  metaJson?: string
   expiresAt: Date; createdAt: Date
 }
 
 export function serializeInvoice(row: InvoiceRow): SerializedInvoice {
+  const provider = row.provider ?? 'SOLANA'
+  // Gateway invoices (Paystack) are not on-chain: no Solana Pay URI, no
+  // treasury address, no explorer link. Amounts are the gateway's subunits.
+  if (provider !== 'SOLANA') {
+    const meta = safeJsonParse<Record<string, unknown>>(row.metaJson ?? '{}', {})
+    return {
+      id: row.id,
+      orgId: row.orgId,
+      kind: row.kind,
+      plan: row.plan,
+      months: row.months,
+      amountBaseUnits: row.amountBaseUnits,
+      amountUi: formatBaseUnits(row.amountBaseUnits, 2, { group: false }),
+      currency: row.currency,
+      network: row.network,
+      treasuryAddress: '',
+      treasuryAta: '',
+      status: row.status,
+      provider,
+      providerReference: row.providerReference ?? null,
+      checkoutUrl: typeof meta.checkoutUrl === 'string' ? meta.checkoutUrl : null,
+      payUri: '',
+      explorerTreasury: '',
+      confirmedSignature: row.confirmedSignature,
+      explorerTx: null,
+      confirmedAt: row.confirmedAt?.toISOString() ?? null,
+      expiresAt: row.expiresAt.toISOString(),
+      createdAt: row.createdAt.toISOString(),
+    }
+  }
   const cfg = billingConfig()
   return {
     id: row.id,
@@ -329,6 +367,9 @@ export function serializeInvoice(row: InvoiceRow): SerializedInvoice {
     treasuryAddress: row.treasuryAddress,
     treasuryAta: cfg.treasuryAta,
     status: row.status,
+    provider,
+    providerReference: row.providerReference ?? null,
+    checkoutUrl: null,
     payUri: row.status === 'PENDING' ? solanaPayUri(row.amountBaseUnits, cfg.decimals, row.treasuryAddress, cfg.mint, 'AZIMARA RELAY subscription', `Invoice ${row.id} — ${row.plan}`) : '',
     explorerTreasury: explorerAddressUrl(row.treasuryAddress, row.network),
     confirmedSignature: row.confirmedSignature,
@@ -340,6 +381,36 @@ export function serializeInvoice(row: InvoiceRow): SerializedInvoice {
 }
 
 const MONTH_MS = 30 * 24 * 3600 * 1000
+// A transfer can confirm seconds after an invoice expires, or land just after
+// an upgrade superseded an older invoice. Recently closed invoices stay
+// matchable for this window so real USDC is never stranded by a race.
+const MATCH_GRACE_MS = 7 * 24 * 3600 * 1000
+const MATCHABLE_STATUSES = ['PENDING', 'EXPIRED', 'CANCELLED'] as const
+
+/// Find the one invoice a real transfer belongs to. Amounts carry a globally
+/// unique micro-suffix, so an exact base-unit match is unambiguous. `orgId`
+/// is required on customer-facing claims; the platform sweep matches globally.
+async function findMatchableInvoice(
+  amountBaseUnits: string,
+  network: string,
+  orgId?: string,
+  blockTime?: Date | null,
+) {
+  const candidates = await db.subscriptionInvoice.findMany({
+    where: {
+      amountBaseUnits,
+      status: { in: [...MATCHABLE_STATUSES] },
+      expiresAt: { gt: new Date(Date.now() - MATCH_GRACE_MS) },
+      ...(orgId ? { orgId } : {}),
+    },
+    orderBy: { createdAt: 'asc' },
+  })
+  return candidates.find((c) => {
+    if (c.network !== network) return false
+    const bt = blockTime?.getTime() ?? Date.now()
+    return bt >= c.createdAt.getTime() - 120_000
+  }) ?? candidates.find((c) => c.network === network) ?? null
+}
 
 /// Micro-suffix in [1, 999998] derived from a seed — makes each invoice's USDC
 /// amount globally unique so one incoming transfer matches exactly one invoice.
@@ -369,53 +440,144 @@ export async function createInvoiceForPlan(orgId: string, plan: PlanId, kind: 'U
   const clampedMonths = Math.min(12, Math.max(1, Math.floor(months)))
   const cfg = billingConfig()
 
-  // One live invoice per organization: superseding older pending invoices keeps
-  // on-chain amount matching unambiguous.
-  const superseded = await db.subscriptionInvoice.updateMany({
-    where: { orgId, status: 'PENDING' },
-    data: { status: 'CANCELLED' },
-  })
-  if (superseded.count > 0) {
-    await db.billingEvent.create({ data: { orgId, type: 'INVOICE_SUPERSEDED', dataJson: JSON.stringify({ count: superseded.count }) } })
+  // Invoice creation is idempotent per (org, plan, kind, months) while a live
+  // invoice exists. A double-click or retry must never cancel an invoice that
+  // the customer may already have paid on-chain.
+  const idemKeyHash = createHash('sha256').update(`billing:${orgId}:${plan}:${kind}:${clampedMonths}`).digest('hex')
+  const marker = await db.idempotencyRecord.findUnique({ where: { key: idemKeyHash } })
+  if (marker?.scope === 'BILLING_INVOICE') {
+    const priorId = safeJsonParse<{ invoiceId?: string }>(marker.responseJson, {}).invoiceId
+    const prior = priorId ? await db.subscriptionInvoice.findUnique({ where: { id: priorId } }) : null
+    if (prior && prior.status === 'PENDING' && prior.expiresAt > new Date()) return prior
+    if (marker.status === 'IN_FLIGHT' && Date.now() - marker.updatedAt.getTime() < 120_000) {
+      throw new ApiError('OPERATION_IN_FLIGHT', 'An invoice is already being created for this plan. Retry shortly.', 409)
+    }
+    await db.idempotencyRecord.delete({ where: { key: idemKeyHash } }).catch(() => undefined)
+  }
+  try {
+    await db.idempotencyRecord.create({ data: { key: idemKeyHash, orgId, scope: 'BILLING_INVOICE', requestHash: idemKeyHash, status: 'IN_FLIGHT' } })
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new ApiError('OPERATION_IN_FLIGHT', 'An invoice is already being created for this plan. Retry shortly.', 409)
+    }
+    throw err
   }
 
+  try {
+    // Supersede only invoices for a DIFFERENT plan. Superseded invoices remain
+    // matchable during MATCH_GRACE_MS, so a transfer already in flight still
+    // credits the plan it was issued for instead of becoming unmatched.
+    const superseded = await db.subscriptionInvoice.updateMany({
+      where: { orgId, status: 'PENDING', plan: { not: plan } },
+      data: { status: 'CANCELLED' },
+    })
+    if (superseded.count > 0) {
+      await db.billingEvent.create({ data: { orgId, type: 'INVOICE_SUPERSEDED', dataJson: JSON.stringify({ count: superseded.count }) } })
+    }
+
+    const invoice = await db.subscriptionInvoice.create({
+      data: {
+        orgId,
+        kind,
+        plan,
+        months: clampedMonths,
+        amountBaseUnits: await uniqueAmountBaseUnits(price, clampedMonths, `${orgId}:${plan}:${Date.now()}`, cfg.decimals),
+        currency: 'USDC',
+        network: cfg.network,
+        treasuryAddress: cfg.treasuryAddress,
+        expiresAt: new Date(Date.now() + cfg.invoiceValidityHours * 3600 * 1000),
+        metaJson: JSON.stringify({ priceMonthlyUsd: price }),
+      },
+    })
+    await db.billingEvent.create({
+      data: { orgId, type: kind === 'UPGRADE' ? 'INVOICE_CREATED' : 'RENEWAL_INVOICE_CREATED', dataJson: JSON.stringify({ invoiceId: invoice.id, plan, months: clampedMonths, amountUi: formatBaseUnits(invoice.amountBaseUnits, cfg.decimals, { group: false }) }) },
+    })
+    await db.idempotencyRecord.update({ where: { key: idemKeyHash }, data: { status: 'COMPLETED', responseJson: JSON.stringify({ invoiceId: invoice.id }) } })
+    return invoice
+  } catch (err) {
+    await db.idempotencyRecord.update({ where: { key: idemKeyHash }, data: { status: 'FAILED' } }).catch(() => undefined)
+    throw err
+  }
+}
+
+/// Paystack collection path: creates a gateway invoice for a plan. Unlike the
+/// on-chain path there is no amount micro-suffix to match on (the gateway
+/// reference is unique), so the invoice carries the exact charge in the
+/// gateway's subunit currency.
+export async function createPaystackInvoiceForPlan(orgId: string, plan: PlanId, kind: 'UPGRADE' | 'RENEWAL', months = 1) {
+  const planRow = PLANS[plan]
+  if (!planRow) throw new ApiError('VALIDATION_FAILED', `Unknown plan: ${plan}`, 422)
+  if (planRow.priceMonthlyUsd == null) {
+    throw new ApiError('CUSTOM_QUOTE_REQUIRED', 'Enterprise is priced by contract — contact sales to proceed.', 422)
+  }
+  const cfg = paystackConfig()
+  if (!cfg) throw new ApiError('PROVIDER_SETUP_REQUIRED', 'Paystack is not configured (PAYSTACK_SECRET_KEY missing).', 409)
+  const clampedMonths = Math.min(12, Math.max(1, Math.floor(months)))
+  const amountSubunits = paystackAmountSubunits(plan, clampedMonths)
+  const reference = `relay_${randomUUID().replace(/-/g, '')}`
   const invoice = await db.subscriptionInvoice.create({
     data: {
       orgId,
       kind,
       plan,
       months: clampedMonths,
-      amountBaseUnits: await uniqueAmountBaseUnits(price, clampedMonths, `${orgId}:${plan}:${Date.now()}`, cfg.decimals),
-      currency: 'USDC',
-      network: cfg.network,
-      treasuryAddress: cfg.treasuryAddress,
-      expiresAt: new Date(Date.now() + cfg.invoiceValidityHours * 3600 * 1000),
-      metaJson: JSON.stringify({ priceMonthlyUsd: price }),
+      amountBaseUnits: String(amountSubunits),
+      currency: cfg.currency,
+      network: 'paystack',
+      treasuryAddress: 'PAYSTACK',
+      provider: 'PAYSTACK',
+      providerReference: reference,
+      expiresAt: new Date(Date.now() + env().BILLING_INVOICE_VALIDITY_HOURS * 3600 * 1000),
+      metaJson: JSON.stringify({ priceMonthlyUsd: planRow.priceMonthlyUsd, reference, planCode: cfg.planCodes[plan] ?? null }),
     },
   })
   await db.billingEvent.create({
-    data: { orgId, type: kind === 'UPGRADE' ? 'INVOICE_CREATED' : 'RENEWAL_INVOICE_CREATED', dataJson: JSON.stringify({ invoiceId: invoice.id, plan, months: clampedMonths, amountUi: formatBaseUnits(invoice.amountBaseUnits, cfg.decimals, { group: false }) }) },
+    data: { orgId, type: kind === 'UPGRADE' ? 'INVOICE_CREATED' : 'RENEWAL_INVOICE_CREATED', dataJson: JSON.stringify({ invoiceId: invoice.id, plan, months: clampedMonths, provider: 'PAYSTACK' }) },
   })
   return invoice
 }
 
-/// Marks an invoice confirmed exactly once (conditional update), applies the
-/// entitlement and records audit + billing events + deposit.
-async function confirmInvoiceWithTransfer(invoiceId: string, transfer: IncomingTransfer, cfg: BillingConfig) {
+export type InvoicePayment = {
+  provider: 'SOLANA' | 'PAYSTACK'
+  reference: string
+  amountBaseUnits: string
+  currency: string
+  decimals: number
+  channel: string
+  paidAt?: Date
+  slot?: number | null
+  sourceOwner?: string | null
+  destination?: string | null
+}
+
+/// Shared settlement core for EVERY collection channel: claims the invoice
+/// exactly once (conditional update) and provisions the paid plan/renewal.
+/// Provider-specific bookkeeping (e.g. the Solana treasury deposit) stays in
+/// the caller. Returns null when the invoice is not claimable (already paid,
+/// dead, or lost a concurrent race).
+export async function settleInvoicePayment(invoiceId: string, payment: InvoicePayment) {
   const existing = await db.subscriptionInvoice.findUnique({ where: { id: invoiceId } })
-  if (!existing || existing.status !== 'PENDING') return null
+  if (!existing || !MATCHABLE_STATUSES.includes(existing.status as (typeof MATCHABLE_STATUSES)[number])) return null
+  // Recently expired/superseded invoices stay claimable, but never revive a
+  // long-dead invoice that a late deposit is trying to attach to.
+  if (existing.status !== 'PENDING' && existing.expiresAt < new Date(Date.now() - MATCH_GRACE_MS)) return null
   const claimed = await db.subscriptionInvoice.updateMany({
-    where: { id: invoiceId, status: 'PENDING' },
+    where: { id: invoiceId, status: { in: [...MATCHABLE_STATUSES] } },
     data: {
       status: 'CONFIRMED',
-      confirmedSignature: transfer.signature,
-      confirmedSlot: transfer.slot ?? undefined,
-      confirmedAt: transfer.blockTime ?? new Date(),
+      provider: payment.provider,
+      providerReference: payment.reference,
+      paidAmount: payment.amountBaseUnits,
+      paidCurrency: payment.currency,
+      confirmedSignature: payment.provider === 'SOLANA' ? payment.reference : undefined,
+      confirmedSlot: payment.slot ?? undefined,
+      confirmedAt: payment.paidAt ?? new Date(),
     },
   })
   if (claimed.count === 0) return null // concurrent claim/sweep won the race
 
   const months = existing.months
+  const amountLabel = `${formatBaseUnits(payment.amountBaseUnits, payment.decimals)} ${payment.currency}`
   if (existing.kind === 'UPGRADE') {
     const ent = entitlementsFor(existing.plan)
     // Apply the paid plan to BOTH the organization and its subscription so the
@@ -442,13 +604,13 @@ async function confirmInvoiceWithTransfer(invoiceId: string, transfer: IncomingT
       },
     })
     await db.billingEvent.create({
-      data: { orgId: existing.orgId, type: 'PLAN_PURCHASED', dataJson: JSON.stringify({ plan: existing.plan, invoiceId: invoiceId, signature: transfer.signature, amountBaseUnits: transfer.amountBaseUnits, months }) },
+      data: { orgId: existing.orgId, type: 'PLAN_PURCHASED', dataJson: JSON.stringify({ plan: existing.plan, invoiceId: invoiceId, reference: payment.reference, provider: payment.provider, amountBaseUnits: payment.amountBaseUnits, months }) },
     })
-    await audit({ orgId: existing.orgId, actorType: 'SYSTEM', action: 'PLAN_PURCHASED', resourceType: 'SubscriptionInvoice', resourceId: invoiceId, data: { plan: existing.plan, signature: transfer.signature, amountBaseUnits: transfer.amountBaseUnits } })
+    await audit({ orgId: existing.orgId, actorType: 'SYSTEM', action: 'PLAN_PURCHASED', resourceType: 'SubscriptionInvoice', resourceId: invoiceId, data: { plan: existing.plan, reference: payment.reference, provider: payment.provider, amountBaseUnits: payment.amountBaseUnits } })
     await notify(existing.orgId, {
       type: 'PLAN_PURCHASED',
       title: `${existing.plan} plan activated`,
-      body: `Payment of ${formatBaseUnits(transfer.amountBaseUnits, cfg.decimals)} USDC confirmed on ${cfg.network}. Entitlements are live.`,
+      body: `Payment of ${amountLabel} confirmed via ${payment.channel}. Entitlements are live.`,
       link: '#/app/billing',
     })
   } else {
@@ -478,17 +640,36 @@ async function confirmInvoiceWithTransfer(invoiceId: string, transfer: IncomingT
       },
     })
     await db.billingEvent.create({
-      data: { orgId: existing.orgId, type: 'RENEWAL_PAID', dataJson: JSON.stringify({ plan: existing.plan, invoiceId: invoiceId, signature: transfer.signature, amountBaseUnits: transfer.amountBaseUnits, months }) },
+      data: { orgId: existing.orgId, type: 'RENEWAL_PAID', dataJson: JSON.stringify({ plan: existing.plan, invoiceId: invoiceId, reference: payment.reference, provider: payment.provider, amountBaseUnits: payment.amountBaseUnits, months }) },
     })
-    await audit({ orgId: existing.orgId, actorType: 'SYSTEM', action: 'RENEWAL_PAID', resourceType: 'SubscriptionInvoice', resourceId: invoiceId, data: { plan: existing.plan, signature: transfer.signature, amountBaseUnits: transfer.amountBaseUnits } })
+    await audit({ orgId: existing.orgId, actorType: 'SYSTEM', action: 'RENEWAL_PAID', resourceType: 'SubscriptionInvoice', resourceId: invoiceId, data: { plan: existing.plan, reference: payment.reference, provider: payment.provider, amountBaseUnits: payment.amountBaseUnits } })
     await notify(existing.orgId, {
       type: 'RENEWAL_PAID',
       title: 'Subscription renewed',
-      body: `${months} month${months > 1 ? 's' : ''} added — ${formatBaseUnits(transfer.amountBaseUnits, cfg.decimals)} USDC confirmed on ${cfg.network}.`,
+      body: `${months} month${months > 1 ? 's' : ''} added — ${amountLabel} confirmed via ${payment.channel}.`,
       link: '#/app/billing',
     })
   }
 
+  return db.subscriptionInvoice.findUnique({ where: { id: invoiceId } })
+}
+
+/// Solana collection path: settles the invoice, then records the on-chain
+/// deposit so reconciliation always sees the real transfer.
+async function confirmInvoiceWithTransfer(invoiceId: string, transfer: IncomingTransfer, cfg: BillingConfig) {
+  const settled = await settleInvoicePayment(invoiceId, {
+    provider: 'SOLANA',
+    reference: transfer.signature,
+    amountBaseUnits: transfer.amountBaseUnits,
+    currency: 'USDC',
+    decimals: cfg.decimals,
+    channel: `Solana ${cfg.network}`,
+    paidAt: transfer.blockTime ?? new Date(),
+    slot: transfer.slot,
+    sourceOwner: transfer.sourceOwner,
+    destination: transfer.destination,
+  })
+  if (!settled) return null
   await db.treasuryDeposit.upsert({
     where: { signature: transfer.signature },
     create: {
@@ -502,9 +683,9 @@ async function confirmInvoiceWithTransfer(invoiceId: string, transfer: IncomingT
       blockTime: transfer.blockTime,
       status: 'MATCHED',
       invoiceId,
-      orgId: existing.orgId,
+      orgId: settled.orgId,
     },
-    update: { status: 'MATCHED', invoiceId, orgId: existing.orgId },
+    update: { status: 'MATCHED', invoiceId, orgId: settled.orgId },
   })
   return db.subscriptionInvoice.findUnique({ where: { id: invoiceId } })
 }
@@ -522,9 +703,11 @@ export async function verifySignatureClaim(orgId: string, signature: string) {
   const priorInvoice = await db.subscriptionInvoice.findUnique({ where: { confirmedSignature: sig } })
   if (priorInvoice && priorInvoice.orgId === orgId) return { invoice: serializeInvoice(priorInvoice), idempotent: true }
   const priorDeposit = await db.treasuryDeposit.findUnique({ where: { signature: sig } })
-  if (priorDeposit) {
-    throw new ApiError('SIGNATURE_ALREADY_RECORDED', `This transaction was already recorded (${priorDeposit.status.toLowerCase()}), no new credit can be created from it.`, 409)
+  if (priorDeposit?.status === 'MATCHED') {
+    throw new ApiError('SIGNATURE_ALREADY_RECORDED', 'This transaction was already credited to an invoice, no new credit can be created from it.', 409)
   }
+  // An UNMATCHED deposit is retryable: a late confirmation or a briefly
+  // superseded invoice must stay recoverable instead of stranding funds.
 
   const { transfer, notFound, failed } = await extractIncomingTransfer(cfg.network, sig, cfg.treasuryAddress, cfg.mint).catch((err) => {
     throw new ApiError('RPC_UNAVAILABLE', `Could not read the transaction from ${cfg.network}: ${String(err).slice(0, 200)}`, 503)
@@ -539,17 +722,10 @@ export async function verifySignatureClaim(orgId: string, signature: string) {
     throw new ApiError('NO_MATCHING_TRANSFER', `No incoming USDC transfer to the treasury ${shortAddr(cfg.treasuryAddress)} found in that transaction.`, 422)
   }
 
-  // Match: exact base-unit amount among this deployment's pending invoices,
-  // within the invoice validity window (clock skew tolerant on both sides).
-  const candidates = await db.subscriptionInvoice.findMany({
-    where: { amountBaseUnits: transfer.amountBaseUnits, status: 'PENDING', expiresAt: { gt: new Date() } },
-    orderBy: { createdAt: 'asc' },
-  })
-  const matched = candidates.find((c) => {
-    if (c.network !== cfg.network) return false
-    const bt = transfer.blockTime?.getTime() ?? Date.now()
-    return bt >= c.createdAt.getTime() - 120_000
-  }) ?? candidates.find((c) => c.network === cfg.network)
+  // Match by exact base-unit amount, scoped to the CLAIMING organization.
+  // A customer must never be able to settle another tenant's invoice with
+  // their own transfer (or observe/guess one through this endpoint).
+  const matched = await findMatchableInvoice(transfer.amountBaseUnits, cfg.network, orgId, transfer.blockTime)
 
   if (!matched) {
     await db.treasuryDeposit.upsert({
@@ -609,32 +785,41 @@ export async function sweepTreasuryDeposits() {
   // includes the destination token account in its keys, while the owner may
   // not appear at all (e.g. ATA created in-tx by a funder).
   const [sigsOwner, sigsAta] = await Promise.all([
-    recentSignatures(cfg.network, cfg.treasuryAddress, 15),
-    recentSignatures(cfg.network, cfg.treasuryAta, 15),
+    recentSignatures(cfg.network, cfg.treasuryAddress, 100),
+    recentSignatures(cfg.network, cfg.treasuryAta, 100),
   ])
   const seen = new Map<string, SigEntry>()
   for (const s of [...sigsOwner, ...sigsAta]) seen.set(s.signature, s)
 
   let matched = 0
   let unmatched = 0
-  // Cap chain reads per tick: a treasury flooded with traffic must not burn
-  // the RPC quota in one pass — the next tick continues from where this left.
-  let budget = 5
+  let scannedSkip = 0
+  // Cap chain reads per tick. Every examined signature is marked in
+  // PlatformConfig so unrelated traffic cannot keep consuming the budget on
+  // every tick and starve genuine invoice payments. A wider window (100)
+  // prevents bursts from falling out of the scan before they are examined.
+  let budget = 10
   for (const entry of seen.values()) {
     if (budget <= 0) break
     const alreadyDeposit = await db.treasuryDeposit.findUnique({ where: { signature: entry.signature }, select: { id: true } })
     const alreadyInvoice = await db.subscriptionInvoice.findUnique({ where: { confirmedSignature: entry.signature }, select: { id: true } })
     if (alreadyDeposit || alreadyInvoice) continue
+    const scanKey = `billing:scan:${entry.signature}`
+    if (await db.platformConfig.findUnique({ where: { key: scanKey }, select: { key: true } })) {
+      scannedSkip += 1
+      continue
+    }
     budget -= 1
 
     const { transfer } = await extractIncomingTransfer(cfg.network, entry.signature, cfg.treasuryAddress, cfg.mint)
-    if (!transfer) continue // SOL-only tx, outgoing, or unrelated token — skip
+    if (!transfer) {
+      // SOL-only, outgoing or unrelated-token transaction: remember that it
+      // was examined so it never consumes the chain-read budget twice.
+      await db.platformConfig.upsert({ where: { key: scanKey }, create: { key: scanKey, value: 'skip' }, update: { value: 'skip' } }).catch(() => undefined)
+      continue
+    }
 
-    const candidates = await db.subscriptionInvoice.findMany({
-      where: { amountBaseUnits: transfer.amountBaseUnits, status: 'PENDING', expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: 'asc' },
-    })
-    const matchedInvoice = candidates.find((c) => c.network === cfg.network)
+    const matchedInvoice = await findMatchableInvoice(transfer.amountBaseUnits, cfg.network, undefined, transfer.blockTime)
     if (matchedInvoice) {
       const confirmed = await confirmInvoiceWithTransfer(matchedInvoice.id, transfer, cfg)
       if (confirmed) matched += 1
@@ -658,5 +843,29 @@ export async function sweepTreasuryDeposits() {
       unmatched += 1
     }
   }
-  return { scanned: seen.size, matched, unmatched, expired: expired.length }
+
+  // Recover deposits that landed just outside the invoice window (late
+  // finality, or a superseded invoice). The parsed transfer is already stored
+  // on the deposit, so this pass needs no extra chain reads and cannot
+  // double-credit: confirmInvoiceWithTransfer is conditional on status.
+  let recovered = 0
+  const recoverable = await db.treasuryDeposit.findMany({
+    where: { status: 'UNMATCHED', createdAt: { gt: new Date(Date.now() - MATCH_GRACE_MS) } },
+    orderBy: { createdAt: 'desc' },
+    take: 25,
+  })
+  for (const dep of recoverable) {
+    const invoice = await findMatchableInvoice(dep.amountBaseUnits, dep.network, undefined, dep.blockTime)
+    if (!invoice) continue
+    const transfer: IncomingTransfer = {
+      signature: dep.signature,
+      amountBaseUnits: dep.amountBaseUnits,
+      destination: dep.destination,
+      sourceOwner: dep.sourceOwner,
+      slot: dep.slot,
+      blockTime: dep.blockTime,
+    }
+    if (await confirmInvoiceWithTransfer(invoice.id, transfer, cfg)) recovered += 1
+  }
+  return { scanned: seen.size, matched, unmatched, recovered, scannedSkip, expired: expired.length }
 }

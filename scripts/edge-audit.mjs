@@ -2,7 +2,7 @@
 // Exercises hostile/edge inputs against the live API and prints a verdict per case.
 // Read-only in spirit: creates its own throwaway org, never touches other data.
 
-const BASE = 'http://localhost:3000'
+const BASE = process.env.RELAY_BASE_URL || 'http://localhost:3000'
 let cookie = ''
 let orgHeader = ''
 

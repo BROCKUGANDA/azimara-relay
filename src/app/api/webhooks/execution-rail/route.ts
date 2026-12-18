@@ -8,7 +8,7 @@
 
 import { db } from '@/lib/db'
 import { enqueue } from '@/lib/jobs'
-import { MultiHopperClient } from '@/lib/multihopper'
+import { createExecutionRail } from '@/lib/rails'
 import { decryptSecret } from '@/lib/crypto'
 import { rateLimit, clientIp } from '@/lib/rate-limit'
 import { createHash, timingSafeEqual } from 'crypto'
@@ -29,7 +29,7 @@ const eventSchema = z.looseObject({ event: z.string().optional(), type: z.string
 export async function POST(request: Request) {
   // Public unauthenticated endpoint: rate-limit per source IP so the inbox
   // cannot be flooded with junk attempts.
-  const rl = rateLimit(`${clientIp(request)}:mh-webhook`, 60, 60_000)
+  const rl = await rateLimit(`${clientIp(request)}:mh-webhook`, 60, 60_000)
   if (!rl.allowed) {
     return Response.json({ error: { code: 'RATE_LIMITED', message: 'Too many webhook attempts', requestId: 'n/a', details: [] } }, { status: 429 })
   }
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   const valid = integrations.some((integration) => {
     const secret = integration.webhookSecretCipher ? decryptSecret(integration.webhookSecretCipher) : null
     if (!secret) return false
-    const client = new MultiHopperClient({ environment: 'DEVNET', apiKey: null, webhookSecret: null })
+    const client = createExecutionRail('MULTIHOPPER', { environment: 'DEVNET', apiKey: null, webhookSecret: null })
     if (client.verifyWebhookSignature(raw, signature, secret)) {
       matchedOrgId = integration.orgId
       return true

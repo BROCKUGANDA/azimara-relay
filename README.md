@@ -85,7 +85,11 @@ Subscription collection is LIVE on Solana **mainnet-beta** in USDC (native Circl
 - `scripts/visual-smoke.js` — end-to-end Playwright smoke: register → verify → login → org → app views → batch dialog at mobile/tablet widths, plus overflow checks and title/noindex assertions.
 - `scripts/verify-billing.ts` — commercialization suite: PDA/on-curve differential vs `@solana/web3.js`, real mainnet transfer parsing, live treasury sweep, invoice lifecycle API tests (fabricated claims fail honestly).
 - `scripts/verify-sweep-live.ts` — points the sweep at a wallet with genuine USDC traffic and asserts real transfers are recorded then cleaned up.
-- `scripts/verify-lifecycle.ts` — 24-check financial pipeline: ed25519 ownership, duplicate guard, separation of duties, RBAC, honest `PROVIDER_SETUP_REQUIRED`, invoice issuance.
+- `scripts/verify-lifecycle.ts` — 25-check financial pipeline: ed25519 ownership, duplicate guard, policy-driven approvals, RBAC, honest `PROVIDER_SETUP_REQUIRED`, invoice issuance.
+- `scripts/verify-signature-status.ts` — offline regression suite for Solana finality parsing (the bug that could strand every settled payment).
+- `scripts/verify-billing-hardening.ts` — invoice idempotency and supersession/recovery invariants.
+
+The verification scripts honour `RELAY_BASE_URL` when the server is not on port 3000.
 - `scripts/debug-overflow.js` — reports elements wider than the viewport (excludes intentional scroll containers).
 - `scripts/gen-og.js` — regenerates `/og.png` from `scripts/og-template.html`.
 - `scripts/gen-brand-assets.mjs` — regenerates the favicon/ICO/PWA/apple icon suite from `public/icon.svg` (sharp-based, canonical).
@@ -99,6 +103,12 @@ Subscription collection is LIVE on Solana **mainnet-beta** in USDC (native Circl
 
 ## Documentation
 
+- `docs/readiness.md` — verified gates, money-safety fixes, remaining launch blockers
 - `docs/deployment.md` — environment, commands, production checklist
 - `docs/security/threat-model.md` — custody boundaries, controls, disclosed risks
-- `docs/runbooks/operations.md` — queue, reconciliation, webhooks, alerting
+- `docs/security/provider-review.md` — execution-rail audit status and go/no-go gate
+- `docs/security/assurance-checklist.md` — penetration-test scope and legal review questions
+- `docs/runbooks/operations.md` — queue, reconciliation, webhooks
+- `docs/runbooks/alerting.md` — health probe, thresholds, backup/restore drills
+- `docs/runbooks/mainnet-rehearsal.md` — devnet-first, mainnet-second launch rehearsal
+- `docs/error-codes.md` — human-facing RLY-#### reference catalog

@@ -28,6 +28,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-relay-lilac: var(--relay-lilac);
+  --color-relay-mint: var(--relay-mint);
+  --color-relay-teal: var(--relay-teal);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -51,79 +57,126 @@
 }
 
 :root {
+  color-scheme: light;
+  --radius: 0.875rem;
+  /* ─── Light theme (default) ─────────────────────────────────────────────
+     Same Precision Onchain language on a daylight substrate: ink text,
+     white surfaces, lilac/teal/mint accents darkened for AA contrast. */
+  --background: #F7F9FC;
+  --foreground: #0B1220;
+  --card: #FFFFFF;
+  --card-foreground: #0B1220;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B1220;
+  --primary: #7C3AED;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EEF2F8;
+  --secondary-foreground: #0B1220;
+  --muted: #EEF2F8;
+  --muted-foreground: #5A6B82;
+  --accent: #E9EFF8;
+  --accent-foreground: #0B1220;
+  --destructive: #D7223C;
+  --border: #DCE4EF;
+  --input: #D3DCE8;
+  --ring: #7C3AED;
+  --chart-1: #7C3AED;
+  --chart-2: #0E8FA3;
+  --chart-3: #0E9F6E;
+  --chart-4: #B7791F;
+  --chart-5: #4C63C7;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0B1220;
+  --sidebar-primary: #7C3AED;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EEF2F8;
+  --sidebar-accent-foreground: #0B1220;
+  --sidebar-border: #E3E9F2;
+  --sidebar-ring: #7C3AED;
+  --surface-0: #F7F9FC;
+  --surface-1: #FFFFFF;
+  --surface-2: #EEF2F8;
+  --surface-3: #E9EFF8;
+  --border-subtle: #E7EDF5;
+  --text-secondary: #4A5B72;
+  --text-muted: #64748B;
+  --relay-lilac: #7C3AED;
+  --relay-mint: #0E9F6E;
+  --relay-teal: #0E8FA3;
+  --brand-teal: #0E8FA3;
+  --brand-blue: #4C63C7;
+  --brand-purple: #7C3AED;
+  --relay-success: #0E9F6E;
+  --relay-warning: #B7791F;
+  --relay-danger: #D7223C;
+  --relay-info: #2B6CB0;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(124, 58, 237, 0.18);
+  --rail-gradient: linear-gradient(90deg, #7C3AED, #0E8FA3 55%, #0E9F6E);
+}
+
+.dark {
   /* Cross-browser: make native controls (inputs, selects, scrollbars) render
      dark consistently — Chrome/Safari honor color-scheme; without it iOS
      Safari renders white input backgrounds and invisible select arrows. */
   color-scheme: dark;
-  --radius: 0.75rem;
-  /* AZIMARA RELAY — Precision Infrastructure (PRD §8.2) */
-  --background: #0A1220;
-  --foreground: #E8F1F7;
-  --card: #101C2C;
-  --card-foreground: #E8F1F7;
-  --popover: #142436;
-  --popover-foreground: #E8F1F7;
-  --primary: #39C6D8;
-  --primary-foreground: #04121A;
-  --secondary: #142436;
-  --secondary-foreground: #E8F1F7;
-  --muted: #142436;
-  --muted-foreground: #64798F;
-  --accent: #1A2C44;
-  --accent-foreground: #E8F1F7;
-  --destructive: #F27683;
-  --border: #1D2E42;
-  --input: #16273C;
-  --ring: #39C6D8;
-  --chart-1: #39C6D8;
-  --chart-2: #8AA2F0;
-  --chart-3: #F17FA8;
-  --chart-4: #2ED3A6;
-  --chart-5: #F2BB62;
-  --sidebar: #0D1622;
-  --sidebar-foreground: #E8F1F7;
-  --sidebar-primary: #39C6D8;
-  --sidebar-primary-foreground: #04121A;
-  --sidebar-accent: #142436;
-  --sidebar-accent-foreground: #E8F1F7;
-  --sidebar-border: #16273C;
-  --sidebar-ring: #39C6D8;
-  /* Relay semantic tokens */
-  --surface-1: #101C2C;
-  --surface-2: #142436;
-  --surface-3: #1A2C44;
-  --border-subtle: #16273C;
-  --text-secondary: #8FA5BC;
-  --text-muted: #64798F;
+  /* AZIMARA RELAY — Precision Onchain. Solana lilac + solar mint held inside
+     an institutional navy frame. All colour flows through these tokens. */
+  --background: #070B14;
+  --foreground: #EAF2F6;
+  --card: #0F1726;
+  --card-foreground: #EAF2F6;
+  --popover: #131E30;
+  --popover-foreground: #EAF2F6;
+  --primary: #B47AFF;
+  --primary-foreground: #0A0612;
+  --secondary: #152034;
+  --secondary-foreground: #EAF2F6;
+  --muted: #152034;
+  --muted-foreground: #7C90A8;
+  --accent: #1B2740;
+  --accent-foreground: #EAF2F6;
+  --destructive: #FF6B7D;
+  --border: #223049;
+  --input: #162238;
+  --ring: #B47AFF;
+  --chart-1: #B47AFF;
+  --chart-2: #39C6D8;
+  --chart-3: #14F195;
+  --chart-4: #F2BB62;
+  --chart-5: #8AA2F0;
+  --sidebar: #0A101C;
+  --sidebar-foreground: #EAF2F6;
+  --sidebar-primary: #B47AFF;
+  --sidebar-primary-foreground: #0A0612;
+  --sidebar-accent: #152034;
+  --sidebar-accent-foreground: #EAF2F6;
+  --sidebar-border: #162238;
+  --sidebar-ring: #B47AFF;
+  /* Relay surface & brand tokens */
+  --surface-0: #070B14;
+  --surface-1: #0F1726;
+  --surface-2: #152034;
+  --surface-3: #1B2740;
+  --border-subtle: #182438;
+  --text-secondary: #9FB2C6;
+  --text-muted: #7C90A8;
+  --relay-lilac: #B47AFF;
+  --relay-mint: #14F195;
+  --relay-teal: #39C6D8;
   --brand-teal: #39C6D8;
-  --brand-blue: #F17FA8;
-  --brand-purple: #8AA2F0;
-  --relay-success: #2ED3A6;
+  --brand-blue: #8AA2F0;
+  --brand-purple: #B47AFF;
+  --relay-success: #14F195;
   --relay-warning: #F2BB62;
-  --relay-danger: #F27683;
+  --relay-danger: #FF6B7D;
   --relay-info: #62A8F4;
+  /* Glass & rail effects */
+  --glass-bg: rgba(15, 23, 38, 0.72);
+  --glass-border: rgba(180, 122, 255, 0.18);
+  --rail-gradient: linear-gradient(90deg, #B47AFF, #39C6D8 55%, #14F195);
 }
 
-.dark {
-  --background: #0A1220;
-  --foreground: #E8F1F7;
-  --card: #101C2C;
-  --card-foreground: #E8F1F7;
-  --popover: #142436;
-  --popover-foreground: #E8F1F7;
-  --primary: #39C6D8;
-  --primary-foreground: #04121A;
-  --secondary: #142436;
-  --secondary-foreground: #E8F1F7;
-  --muted: #142436;
-  --muted-foreground: #64798F;
-  --accent: #1A2C44;
-  --accent-foreground: #E8F1F7;
-  --destructive: #F27683;
-  --border: #1D2E42;
-  --input: #16273C;
-  --ring: #39C6D8;
-}
 
 @layer base {
   * {
@@ -132,6 +185,11 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
+  }
+  /* A single, visible focus language for keyboard users across every surface. */
+  :where(button, a, input, select, textarea, [role='button']):focus-visible {
+    outline: 2px solid var(--relay-lilac);
+    outline-offset: 2px;
   }
   /* Remove the grey tap flash on touch devices without killing feedback. */
   html {
@@ -150,7 +208,7 @@
 /* Firefox: no ::-webkit-scrollbar support — use the standard properties. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #1D2E42 transparent;
+  scrollbar-color: var(--border) transparent;
 }
 
 /* Chrome/Safari autofill repaints inputs white on dark UIs. */
@@ -158,17 +216,17 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0D1622 inset;
-  -webkit-text-fill-color: #E8F1F7;
-  caret-color: #E8F1F7;
+  -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--primary);
   transition: background-color 9999s ease-in-out 0s;
 }
 
 /* Windows Chrome renders native <option> lists white-on-white inside dark
    selects; force the popover palette. */
 select option {
-  background-color: #142436;
-  color: #E8F1F7;
+  background-color: var(--popover);
+  color: var(--popover-foreground);
 }
 
 /* Date/time pickers: darken the calendar icon (Chrome/Edge default is black
@@ -176,8 +234,13 @@ select option {
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
-  filter: invert(0.78) sepia(0.1);
   cursor: pointer;
+}
+/* Dark inputs need the icon inverted; light inputs keep the native glyph. */
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+.dark input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.78) sepia(0.1);
 }
 
 /* iOS Safari zooms any focused input with font-size < 16px. On coarse
@@ -215,18 +278,35 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .text-secondary { color: var(--text-secondary); }
 .text-dim { color: var(--text-muted); }
 
-/* Fine architectural grid pattern for public pages */
+/* Fine architectural grid pattern — onchain circuit substrate */
 .relay-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(57, 198, 216, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(57, 198, 216, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(180, 122, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 241, 149, 0.028) 1px, transparent 1px);
   background-size: 44px 44px;
 }
 .relay-radial {
   background:
-    radial-gradient(60% 50% at 50% 0%, rgba(57, 198, 216, 0.10) 0%, transparent 70%),
-    radial-gradient(40% 40% at 80% 20%, rgba(241, 127, 168, 0.07) 0%, transparent 70%);
+    radial-gradient(60% 50% at 50% 0%, rgba(180, 122, 255, 0.13) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 20%, rgba(20, 241, 149, 0.07) 0%, transparent 70%);
 }
+
+/* Glass surfaces. The solid fallbacks come first so browsers without
+   backdrop-filter still get a readable, on-brand panel. */
+.relay-glass {
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .relay-glass {
+    background: var(--glass-bg);
+    border-color: var(--glass-border);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+  }
+}
+
+/* Gradient hairline used on active rails and glass panels. */
 .relay-glow-border {
   position: relative;
 }
@@ -236,18 +316,31 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(135deg, rgba(57, 198, 216, 0.35), rgba(241, 127, 168, 0.18), transparent 60%);
+  background: linear-gradient(135deg, rgba(180, 122, 255, 0.45), rgba(57, 198, 216, 0.28), rgba(20, 241, 149, 0.22) 70%, transparent);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
+@supports not ((-webkit-mask: linear-gradient(#fff 0 0)) or (mask: linear-gradient(#fff 0 0))) {
+  .relay-glow-border::before { display: none; }
+  .relay-glow-border { border-color: var(--glass-border); }
+}
+
+/* Users who ask for less transparency get solid, readable surfaces. */
+@media (prefers-reduced-transparency: reduce) {
+  .relay-glass {
+    background: var(--surface-1) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
 
 /* Custom scrollbars */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #1D2E42; border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: #39C6D8; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
 /* ─── Custom state layers: shimmer, boot progress, view transitions ─────── */
 
@@ -261,7 +354,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(57, 198, 216, 0.09), transparent);
+  background: linear-gradient(90deg, transparent, rgba(180, 122, 255, 0.12), transparent);
   animation: relay-sweep 1.6s ease-in-out infinite;
 }
 @keyframes relay-sweep {
@@ -358,7 +451,8 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   left: 8px;
   right: 8px;
   border-radius: 10px;
-  background: #142436;
+  background: linear-gradient(90deg, rgba(180, 122, 255, 0.2), rgba(20, 241, 149, 0.06)), var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--relay-lilac);
   transition: transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1), height 200ms ease, opacity 200ms ease;
   will-change: transform;
   pointer-events: none;
@@ -383,9 +477,9 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(42% 34% at 22% 18%, rgba(57, 198, 216, 0.13) 0%, transparent 70%),
-    radial-gradient(38% 30% at 78% 12%, rgba(241, 127, 168, 0.11) 0%, transparent 70%),
-    radial-gradient(30% 26% at 55% 65%, rgba(138, 162, 240, 0.09) 0%, transparent 70%);
+    radial-gradient(42% 34% at 22% 18%, rgba(180, 122, 255, 0.16) 0%, transparent 70%),
+    radial-gradient(38% 30% at 78% 12%, rgba(20, 241, 149, 0.10) 0%, transparent 70%),
+    radial-gradient(30% 26% at 55% 65%, rgba(57, 198, 216, 0.11) 0%, transparent 70%);
   animation: relay-aurora-breathe 9s ease-in-out infinite alternate;
 }
 @keyframes relay-aurora-breathe {
@@ -399,7 +493,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   top: 0;
   bottom: 0;
   width: 34%;
-  background: linear-gradient(90deg, transparent, rgba(57, 198, 216, 0.10), transparent);
+  background: linear-gradient(90deg, transparent, rgba(180, 122, 255, 0.14), rgba(20, 241, 149, 0.06), transparent);
   animation: relay-beam-sweep 3.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 @keyframes relay-beam-sweep {
@@ -409,7 +503,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* Gradient text shimmer for hero headlines. */
 .relay-gradient-text {
-  background: linear-gradient(100deg, #E8F1F7 20%, #39C6D8 42%, #F17FA8 58%, #E8F1F7 80%);
+  background: linear-gradient(100deg, var(--foreground) 18%, #B47AFF 40%, #39C6D8 58%, #14F195 76%, var(--foreground) 92%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -430,8 +524,8 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 /* Lifecycle flow active node heartbeat. */
 .relay-flow-active { animation: relay-flow-heartbeat 1.9s ease-in-out infinite; }
 @keyframes relay-flow-heartbeat {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(57, 198, 216, 0.35); }
-  50% { box-shadow: 0 0 0 5px rgba(57, 198, 216, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(20, 241, 149, 0.32); }
+  50% { box-shadow: 0 0 0 5px rgba(20, 241, 149, 0); }
 }
 
 /* Notification bell attention swing (triggered by class swap). */
@@ -453,6 +547,83 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .relay-backdrop { animation: relay-fade 260ms ease-out both; }
 .relay-sheet-up { animation: relay-sheet-up 340ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform; }
 @keyframes relay-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* ─── Settlement record (vinyl motif) ────────────────────────────────────
+   A grooved "record" that turns while work is in flight and locks when the
+   settlement reaches a terminal state. Decorative only — a text status must
+   always sit beside it. Static under reduced motion / motion-off. */
+.relay-record {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--record-size, 88px);
+  height: var(--record-size, 88px);
+  border-radius: 9999px;
+  background:
+    repeating-radial-gradient(circle at center, rgba(234, 242, 246, 0.05) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 34% 28%, rgba(180, 122, 255, 0.28), rgba(10, 16, 28, 0.96) 64%);
+  box-shadow: inset 0 0 0 1px rgba(180, 122, 255, 0.24), 0 10px 34px rgba(0, 0, 0, 0.38);
+  flex: none;
+}
+.relay-record-disc {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: relay-record-spin var(--record-speed, 1200ms) linear infinite;
+  will-change: transform;
+}
+.relay-record-label {
+  position: relative;
+  width: 30%;
+  height: 30%;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, var(--relay-mint), var(--relay-lilac) 72%);
+  box-shadow: 0 0 0 3px rgba(7, 11, 20, 0.92), 0 0 18px rgba(20, 241, 149, 0.32);
+}
+.relay-record-spindle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #070B14;
+}
+.relay-record-needle {
+  position: absolute;
+  top: -10%;
+  right: 4%;
+  width: 2px;
+  height: 46%;
+  border-radius: 2px;
+  background: linear-gradient(var(--relay-lilac), transparent);
+  transform-origin: top center;
+  transform: rotate(28deg);
+  opacity: 0;
+  transition: opacity 180ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.relay-record[data-state='spinning'] .relay-record-needle { opacity: 0.85; transform: rotate(17deg); }
+.relay-record[data-state='settled'] .relay-record-disc { animation: relay-record-settle 640ms cubic-bezier(0.22, 1, 0.28, 1) both; }
+.relay-record[data-state='settled'] .relay-record-label { box-shadow: 0 0 0 3px rgba(7, 11, 20, 0.92), 0 0 24px rgba(20, 241, 149, 0.55); }
+.relay-record[data-state='failed'] { filter: saturate(0.45); }
+.relay-record[data-state='failed'] .relay-record-disc { animation-play-state: paused; }
+@keyframes relay-record-spin { to { transform: rotate(360deg); } }
+@keyframes relay-record-settle { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+html.motion-off .relay-record-disc,
+html.depth-off .relay-record-disc { animation: none !important; transform: none !important; }
+
+/* Error-state motion. Short, bounded, and never looped — an error should be
+   noticeable without becoming an animation trap. */
+.relay-error-shake { animation: relay-error-shake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes relay-error-shake {
+  10%, 90% { transform: translateX(-2px); }
+  30%, 70% { transform: translateX(3px); }
+  50% { transform: translateX(-3px); }
+}
+.relay-error-pulse { animation: relay-error-pulse 1.6s ease-in-out 2; }
+@keyframes relay-error-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(180, 122, 255, 0); }
+  50% { box-shadow: 0 0 0 4px rgba(180, 122, 255, 0.12); }
+}
+html.motion-off .relay-error-shake, html.motion-off .relay-error-pulse { animation: none !important; }
 
 /* ─── Preference switches (in-app motion toggles) ───────────────────────── */
 
@@ -485,4 +656,55 @@ html.depth-off .relay-orbit, html.depth-off .relay-orbit-rev {
   .relay-reveal-hidden { opacity: 1; }
   .relay-tilt, .relay-magnetic { transform: none !important; }
   .relay-aurora, .relay-beam, .relay-marquee-track { animation: none !important; }
+  .relay-record-disc { animation: none !important; transform: none !important; }
+  .relay-record-needle { opacity: 0.5; transform: rotate(17deg); }
+}
+
+/* ─── Theme-aware texture polish & agentic motifs ───────────────────────── */
+
+/* Textures were tuned on the dark substrate; light mode needs its own
+   density to stay visible without turning into graph paper. */
+:root:not(.dark) .relay-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(124, 58, 237, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 143, 163, 0.07) 1px, transparent 1px);
+}
+:root:not(.dark) .relay-radial {
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(124, 58, 237, 0.10) 0%, transparent 70%),
+    radial-gradient(40% 40% at 80% 20%, rgba(14, 159, 110, 0.07) 0%, transparent 70%);
+}
+:root:not(.dark) .relay-aurora {
+  background:
+    radial-gradient(42% 34% at 22% 18%, rgba(124, 58, 237, 0.13) 0%, transparent 70%),
+    radial-gradient(38% 30% at 78% 12%, rgba(14, 159, 110, 0.09) 0%, transparent 70%),
+    radial-gradient(30% 26% at 55% 65%, rgba(14, 143, 163, 0.10) 0%, transparent 70%);
+}
+:root:not(.dark) .relay-shimmer::after {
+  background: linear-gradient(90deg, transparent, rgba(124, 58, 237, 0.10), transparent);
+}
+:root:not(.dark) .relay-glow-border::before {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.35), rgba(14, 143, 163, 0.22), rgba(14, 159, 110, 0.18) 70%, transparent);
+}
+
+/* Agent mesh: a drifting constellation lattice for hero backdrops. Pure CSS,
+   token colours, and neutralized by the motion-off / reduced-motion rules. */
+.relay-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(circle, var(--relay-lilac) 0 1px, transparent 1.7px),
+    radial-gradient(circle, var(--relay-teal) 0 1px, transparent 1.7px),
+    radial-gradient(circle, var(--relay-mint) 0 1px, transparent 1.7px);
+  background-size: 260px 260px, 340px 340px, 420px 420px;
+  background-position: 0 0, 80px 60px, 160px 120px;
+  animation: relay-mesh-drift 26s ease-in-out infinite alternate;
+  mask-image: radial-gradient(70% 60% at 50% 30%, #000 20%, transparent 100%);
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000 20%, transparent 100%);
+}
+@keyframes relay-mesh-drift {
+  from { background-position: 0 0, 80px 60px, 160px 120px; }
+  to { background-position: 60px 40px, 20px 140px, 220px 40px; }
 }

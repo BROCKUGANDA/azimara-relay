@@ -13,8 +13,9 @@ import { shortId, sha256 } from '@/lib/crypto'
 import { audit, notify } from '@/lib/audit'
 import { entitlementsFor } from '@/lib/entitlements'
 import { safeJsonParse } from '@/lib/safe-json'
-import { MultiHopperClient, SetupRequiredError, providerConfigFromRow, MultiHopperError } from '@/lib/multihopper'
-import type { PaymentRequest, Prisma } from '@prisma/client'
+import { SetupRequiredError, MultiHopperError } from '@/lib/multihopper'
+import { executionRailForOrg } from '@/lib/rails'
+import { Prisma, type PaymentRequest } from '@prisma/client'
 
 const REFERENCE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 
@@ -108,10 +109,14 @@ export async function createPayment(
   // derivation or replays would never match.
   const keyHash = input.idempotencyKey ? sha256(`${orgId}:${input.idempotencyKey}`) : null
   if (keyHash) {
-    const existing = await db.idempotencyRecord.findUnique({ where: { key: keyHash } })
-    if (existing && existing.orgId === orgId) {
+    // Claim the key BEFORE any validation or write. A read-then-upsert lets two
+    // concurrent requests with the same key both create a payment (and two
+    // independent provider transfers). Only the caller that inserts the claim
+    // may continue; everyone else replays or gets an honest 409.
+    const replay = async () => {
+      const existing = await db.idempotencyRecord.findUnique({ where: { key: keyHash } })
+      if (!existing || existing.orgId !== orgId) return null
       if (existing.status === 'COMPLETED' && existing.responseJson) {
-        // Corrupt snapshot columns must not break the idempotent replay path.
         const snapshot = safeJsonParse<{ paymentId?: string }>(existing.responseJson, {})
         const payment = snapshot.paymentId ? await db.paymentRequest.findUnique({ where: { id: snapshot.paymentId } }) : null
         if (payment) return { payment, idempotentReplay: true }
@@ -119,6 +124,23 @@ export async function createPayment(
       if (existing.status === 'IN_FLIGHT' && Date.now() - new Date(existing.updatedAt).getTime() < 120_000) {
         throw new ApiError('OPERATION_IN_FLIGHT', 'An identical payment creation is already in progress.', 409)
       }
+      return null
+    }
+    const existingReplay = await replay()
+    if (existingReplay) return existingReplay
+    // Drop a stale/failed/corrupt marker so this request can claim the key.
+    await db.idempotencyRecord.delete({ where: { key: keyHash } }).catch(() => undefined)
+    try {
+      await db.idempotencyRecord.create({
+        data: { key: keyHash, orgId, scope: 'PAYMENT_CREATE', requestHash: keyHash, status: 'IN_FLIGHT' },
+      })
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        const won = await replay()
+        if (won) return won
+        throw new ApiError('OPERATION_IN_FLIGHT', 'An identical payment creation is already in progress.', 409)
+      }
+      throw err
     }
   }
 
@@ -233,6 +255,14 @@ export async function createPayment(
     await db.idempotencyRecord.update({ where: { key: markerKeyHash }, data: { status: 'COMPLETED', responseJson: JSON.stringify({ paymentId: payment.id }) } })
     return { payment, idempotentReplay: false }
   } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002' && idemKey) {
+      // The database backstop fired: another request with this key won.
+      const winner = await db.paymentRequest.findFirst({ where: { orgId, idempotencyKey: idemKey } })
+      if (winner) {
+        await db.idempotencyRecord.update({ where: { key: markerKeyHash }, data: { status: 'COMPLETED', responseJson: JSON.stringify({ paymentId: winner.id }) } }).catch(() => undefined)
+        return { payment: winner, idempotentReplay: true }
+      }
+    }
     await db.idempotencyRecord.update({ where: { key: markerKeyHash }, data: { status: 'FAILED', responseJson: JSON.stringify({ error: String(err) }) } }).catch(() => undefined)
     throw err
   }
@@ -307,7 +337,7 @@ export async function requestQuote(paymentId: string, orgId: string): Promise<{ 
   }
   payment = await transition(payment, 'QUOTING')
   const integration = await db.providerIntegration.findUnique({ where: { orgId_provider: { orgId, provider: 'MULTIHOPPER' } } })
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = await executionRailForOrg(orgId)
   try {
     const { raw, quoteId } = await client.estimate({
       sourceMint: payment.mint,
@@ -374,8 +404,7 @@ export async function startExecution(paymentId: string, orgId: string, actorId: 
   if (!approvalState.isSatisfied && payment.status === 'QUOTED') {
     throw new ApiError('APPROVAL_INVALID', 'The approval payload no longer matches this payment. Re-approval required.', 409)
   }
-  const integration = await db.providerIntegration.findUnique({ where: { orgId_provider: { orgId, provider: 'MULTIHOPPER' } } })
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = await executionRailForOrg(orgId)
   const externalId = `relay-${payment.id}`
   let transfer = await db.providerTransfer.findUnique({ where: { paymentId: payment.id } })
   if (!transfer) {
@@ -422,8 +451,7 @@ export async function prepareExecution(paymentId: string, orgId: string) {
     throw new ApiError('INVALID_STATE', `Prepare requires AWAITING_SIGNATURE (current: ${payment.status})`, 409)
   }
   if (!payment.transfer?.providerTransferId) throw new ApiError('TRANSFER_MISSING', 'No provider transfer reference for this payment', 409)
-  const integration = await db.providerIntegration.findUnique({ where: { orgId_provider: { orgId, provider: 'MULTIHOPPER' } } })
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = await executionRailForOrg(orgId)
   const prepared = await client.prepareTransfer(payment.transfer.providerTransferId)
   await db.providerTransfer.update({
     where: { id: payment.transfer.id },
@@ -442,8 +470,7 @@ export async function confirmKeeperFunding(paymentId: string, orgId: string, act
   if (payment.status !== 'AWAITING_SIGNATURE') throw new ApiError('INVALID_STATE', `Current state ${payment.status} — expected AWAITING_SIGNATURE`, 409)
   if (!payment.transfer?.providerTransferId) throw new ApiError('TRANSFER_MISSING', 'No provider transfer reference', 409)
   await db.transactionSignature.create({ data: { paymentId, purpose: 'KEEPER_FUNDING', signature: keeperSignature, network: (await db.wallet.findUniqueOrThrow({ where: { id: payment.sourceWalletId! } })).network } })
-  const integration = await db.providerIntegration.findUnique({ where: { orgId_provider: { orgId, provider: 'MULTIHOPPER' } } })
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = await executionRailForOrg(orgId)
   const result = await client.confirmBroadcast({ providerTransferId: payment.transfer.providerTransferId, keeperFundingSignature: keeperSignature, routeInitSignatures: [] })
   await db.providerTransfer.update({
     where: { id: payment.transfer.id },
@@ -461,8 +488,7 @@ export async function confirmBroadcastFinal(paymentId: string, orgId: string, ro
     throw new ApiError('INVALID_STATE', `Current state ${payment.status} — final confirmation is premature`, 409)
   }
   if (!payment.transfer?.providerTransferId) throw new ApiError('TRANSFER_MISSING', 'No provider transfer reference', 409)
-  const integration = await db.providerIntegration.findUnique({ where: { orgId_provider: { orgId, provider: 'MULTIHOPPER' } } })
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = await executionRailForOrg(orgId)
   const result = await client.confirmBroadcast({ providerTransferId: payment.transfer.providerTransferId, routeInitSignatures })
   for (const sig of routeInitSignatures) {
     await db.transactionSignature.create({ data: { paymentId, purpose: 'ROUTE_INIT', signature: sig, network: 'devnet' } }).catch(() => undefined)
@@ -484,8 +510,7 @@ export async function syncTransfer(paymentId: string, orgId: string) {
   const payment = await db.paymentRequest.findFirst({ where: { id: paymentId, orgId }, include: { transfer: true, wallet: true } })
   if (!payment) return null
   if (!payment.transfer?.providerTransferId) return null
-  const integration = await db.providerIntegration.findUnique({ where: { orgId_provider: { orgId, provider: 'MULTIHOPPER' } } })
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = await executionRailForOrg(orgId)
   try {
     const { raw, status } = await client.getTransfer(payment.transfer.providerTransferId)
     await db.providerTransfer.update({

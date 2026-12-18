@@ -13,7 +13,7 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema)
-    const rl = rateLimit(`login:${clientIp(request)}`, 30, 15 * 60_000)
+    const rl = await rateLimit(`login:${clientIp(request)}`, 30, 15 * 60_000)
     if (!rl.allowed) {
       return Response.json({ error: { code: 'RATE_LIMITED', message: 'Too many login attempts. Try again later.', requestId: 'rl', details: [] } }, { status: 429 })
     }

@@ -12,7 +12,7 @@ const bodySchema = z.object({ email: z.string().email() })
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema)
-    const rl = rateLimit(`pwreset:${clientIp(request)}`, 10, 15 * 60_000)
+    const rl = await rateLimit(`pwreset:${clientIp(request)}`, 10, 15 * 60_000)
     if (!rl.allowed) {
       return Response.json({ error: { code: 'RATE_LIMITED', message: 'Too many reset requests. Try again later.', requestId: 'rl', details: [] } }, { status: 429 })
     }

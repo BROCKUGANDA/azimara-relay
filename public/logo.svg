@@ -1,27 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- AZIMARA RELAY mark v2 "Relay Conduit": a hexagonal vault gate threaded
-       by the settlement rail — an S-curve path flows through a central
-       approval-gate diamond from origin node (indigo) to settlement node
-       (mint). Silhouette and path are unique to the brand. -->
+  <!-- AZIMARA RELAY mark v3 "Relay Conduit": a hexagonal vault gate threaded
+       by a lilac -> teal -> mint settlement rail, passing through the approval
+       gate. Silhouette and path are unique to the brand. -->
   <defs>
     <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#15293F"/>
-      <stop offset="1" stop-color="#0A1220"/>
+      <stop offset="0" stop-color="#1A1233"/>
+      <stop offset="1" stop-color="#070B14"/>
     </linearGradient>
     <linearGradient id="rail" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#39C6D8" stop-opacity="0.45"/>
-      <stop offset="0.5" stop-color="#39C6D8"/>
-      <stop offset="1" stop-color="#39C6D8" stop-opacity="0.45"/>
+      <stop offset="0" stop-color="#B47AFF"/>
+      <stop offset="0.55" stop-color="#39C6D8"/>
+      <stop offset="1" stop-color="#14F195"/>
     </linearGradient>
   </defs>
   <path d="M32 7 L53.65 19.5 L53.65 44.5 L32 57 L10.35 44.5 L10.35 19.5 Z"
         fill="url(#plate)" stroke="url(#plate)" stroke-width="7" stroke-linejoin="round"/>
   <path d="M32 8.6 L52.15 20.3 L52.15 43.7 L32 55.4 L11.85 43.7 L11.85 20.3 Z"
-        fill="none" stroke="#39C6D8" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round"/>
+        fill="none" stroke="#B47AFF" stroke-opacity="0.5" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M17.5 44.5 C 25 44.5, 25.5 32, 32 32 C 38.5 32, 39 19.5, 46.5 19.5"
         fill="none" stroke="url(#rail)" stroke-width="4.6" stroke-linecap="round"/>
   <circle cx="17.5" cy="44.5" r="3.1" fill="#8AA2F0"/>
-  <rect x="28.2" y="28.2" width="7.6" height="7.6" rx="1.8" transform="rotate(45 32 32)" fill="#39C6D8"/>
-  <rect x="30.4" y="30.4" width="3.2" height="3.2" rx="0.8" transform="rotate(45 32 32)" fill="#04121A"/>
-  <circle cx="46.5" cy="19.5" r="3.1" fill="#2ED3A6"/>
+  <rect x="28.2" y="28.2" width="7.6" height="7.6" rx="1.8" transform="rotate(45 32 32)" fill="#B47AFF"/>
+  <rect x="30.4" y="30.4" width="3.2" height="3.2" rx="0.8" transform="rotate(45 32 32)" fill="#070B14"/>
+  <circle cx="46.5" cy="19.5" r="3.1" fill="#14F195"/>
 </svg>

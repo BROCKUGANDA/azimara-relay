@@ -103,24 +103,24 @@ export function PaymentsView() {
         breadcrumb={['Relay', 'Payments']}
         actions={
           <>
-            <Button variant="outline" onClick={exportCsv} className="border-[#1D2E42] text-xs"><Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV</Button>
-            <Button variant="outline" onClick={() => navigate('/app/batches')} className="border-[#1D2E42] text-xs"><Layers className="mr-1.5 h-3.5 w-3.5" /> Batch builder</Button>
-            <Button onClick={() => navigate('/app/payments/new')} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"><Send className="mr-1.5 h-4 w-4" /> New payment</Button>
+            <Button variant="outline" onClick={exportCsv} className="border-border text-xs"><Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV</Button>
+            <Button variant="outline" onClick={() => navigate('/app/batches')} className="border-border text-xs"><Layers className="mr-1.5 h-3.5 w-3.5" /> Batch builder</Button>
+            <Button onClick={() => navigate('/app/payments/new')} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"><Send className="mr-1.5 h-4 w-4" /> New payment</Button>
           </>
         }
       />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Input placeholder="Search reference, destination, reason…" value={q} onChange={(e) => { setQ(e.target.value); setPageRaw(1) }} className="w-full border-[#1D2E42] bg-[#0D1622] sm:w-64" />
+        <Input placeholder="Search reference, destination, reason…" value={q} onChange={(e) => { setQ(e.target.value); setPageRaw(1) }} className="w-full border-border bg-sidebar sm:w-64" />
         <Select value={status} onValueChange={(v) => { setStatus(v); setPageRaw(1) }}>
-          <SelectTrigger className="w-52 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-          <SelectContent className="border-[#1D2E42] bg-[#142436]">
+          <SelectTrigger className="w-52 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+          <SelectContent className="border-border bg-secondary">
             {STATUS_GROUPS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={walletId} onValueChange={(v) => { setWalletId(v); setPageRaw(1) }}>
-          <SelectTrigger className="w-44 border-[#1D2E42] bg-[#0D1622]" aria-label="Filter by source wallet"><SelectValue /></SelectTrigger>
-          <SelectContent className="border-[#1D2E42] bg-[#142436]">
+          <SelectTrigger className="w-44 border-border bg-sidebar" aria-label="Filter by source wallet"><SelectValue /></SelectTrigger>
+          <SelectContent className="border-border bg-secondary">
             <SelectItem value="ALL">All wallets</SelectItem>
             {(wallets.data?.wallets ?? []).filter((w) => !w.revokedAt).map((w) => <SelectItem key={w.id} value={w.id}>{w.label}</SelectItem>)}
           </SelectContent>
@@ -148,13 +148,13 @@ export function PaymentsView() {
             icon={<Send className="h-8 w-8" />}
             title="No payments found"
             description="Create a single payment or import a batch. Payments move through validation → approval → quote → wallet signature → settlement → reconciliation."
-            action={<Button size="sm" onClick={() => navigate('/app/payments/new')} className="bg-[#39C6D8] font-medium text-[#04121A]">Create payment</Button>}
+            action={<Button size="sm" onClick={() => navigate('/app/payments/new')} className="bg-[#B47AFF] font-medium text-[#0A0612]">Create payment</Button>}
           />
         }
         columns={[
           { key: 'ref', header: 'Reference', render: (p) => (
             <button className="text-left" onClick={() => navigate(`/app/payments/${p.id}`)}>
-              <div className="font-mono text-xs text-[#39C6D8] hover:underline">{p.reference}</div>
+              <div className="font-mono text-xs text-[color:var(--relay-lilac)] hover:underline">{p.reference}</div>
               <div className="mt-0.5 text-[10px] text-dim">{p.source}{p.providerTransferId ? ' · routed' : ''}</div>
             </button>
           ) },

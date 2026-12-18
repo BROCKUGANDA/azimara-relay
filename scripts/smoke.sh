@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Idempotent end-to-end API smoke test for AZIMARA RELAY golden paths.
 set -u
-BASE="http://localhost:3000"
+BASE="${RELAY_BASE_URL:-http://localhost:3000}"
 JAR="/tmp/relay-cookies.txt"
 rm -f "$JAR"
 PASS=0; FAIL=0
@@ -52,7 +52,7 @@ check "batch preview validates rows" '"validRows":1' "$R"
 check "batch preview catches invalid+duplicate" '"invalidRows":2' "$R"
 
 # Webhook HMAC path
-R=$(curl -s -X POST "$BASE/api/webhooks/multihopper" -H 'content-type: application/json' -H 'x-multihopper-signature: 0000000000000000000000000000000000000000000000000000000000000000' -d '{"event":"transfer.completed"}')
+R=$(curl -s -X POST "$BASE/api/webhooks/execution-rail" -H 'content-type: application/json' -H 'x-multihopper-signature: 0000000000000000000000000000000000000000000000000000000000000000' -d '{"event":"transfer.completed"}')
 check "webhook bad signature rejected" 'INVALID_SIGNATURE' "$R"
 
 # RBAC + aggregation endpoints

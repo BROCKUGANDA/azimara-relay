@@ -3,18 +3,18 @@
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { formatAmount } from '@/lib/client/format'
-import { TableSkeleton } from './states'
+import { RelayErrorNotice, TableSkeleton } from './states'
 import { Tilt3D, CountUp, Reveal } from './motion'
 
 // Payment status tones per PRD §8.6 — every state visually distinct.
 const TONES: Record<string, { bg: string; text: string; border: string; dot: string }> = {
-  grey: { bg: 'bg-[#1A2C44]', text: 'text-[#8FA5BC]', border: 'border-[#1D2E42]', dot: 'bg-[#64798F]' },
-  purple: { bg: 'bg-[#8AA2F0]/10', text: 'text-[#8AA2F0]', border: 'border-[#8AA2F0]/30', dot: 'bg-[#8AA2F0]' },
-  blue: { bg: 'bg-[#F17FA8]/10', text: 'text-[#F17FA8]', border: 'border-[#F17FA8]/30', dot: 'bg-[#F17FA8]' },
-  cyan: { bg: 'bg-[#39C6D8]/10', text: 'text-[#39C6D8]', border: 'border-[#39C6D8]/30', dot: 'bg-[#39C6D8]' },
-  amber: { bg: 'bg-[#F2BB62]/10', text: 'text-[#F2BB62]', border: 'border-[#F2BB62]/30', dot: 'bg-[#F2BB62]' },
-  green: { bg: 'bg-[#2ED3A6]/10', text: 'text-[#2ED3A6]', border: 'border-[#2ED3A6]/30', dot: 'bg-[#2ED3A6]' },
-  red: { bg: 'bg-[#F27683]/10', text: 'text-[#F27683]', border: 'border-[#F27683]/30', dot: 'bg-[#F27683]' },
+  grey: { bg: 'bg-accent', text: 'text-[#8FA5BC]', border: 'border-border', dot: 'bg-[#7C90A8]' },
+  purple: { bg: 'bg-[#B47AFF]/10', text: 'text-[color:var(--relay-lilac)]', border: 'border-[#B47AFF]/30', dot: 'bg-[#B47AFF]' },
+  blue: { bg: 'bg-[#62A8F4]/10', text: 'text-[#62A8F4]', border: 'border-[#62A8F4]/30', dot: 'bg-[#62A8F4]' },
+  cyan: { bg: 'bg-[#39C6D8]/10', text: 'text-[color:var(--relay-teal)]', border: 'border-[#39C6D8]/30', dot: 'bg-[#39C6D8]' },
+  amber: { bg: 'bg-[#F2BB62]/10', text: 'text-[color:var(--relay-warning)]', border: 'border-[#F2BB62]/30', dot: 'bg-[#F2BB62]' },
+  green: { bg: 'bg-[#14F195]/10', text: 'text-[color:var(--relay-success)]', border: 'border-[#14F195]/30', dot: 'bg-[#14F195]' },
+  red: { bg: 'bg-[#FF6B7D]/10', text: 'text-[color:var(--relay-danger)]', border: 'border-[#FF6B7D]/30', dot: 'bg-[#FF6B7D]' },
 }
 
 const STATUS_TONE: Record<string, string> = {
@@ -63,14 +63,14 @@ const METRIC_GLOW: Record<string, string> = {
 }
 
 export function MetricCard({ label, value, sub, accent, countUp = false }: { label: string; value: React.ReactNode; sub?: React.ReactNode; accent?: 'teal' | 'purple' | 'amber' | 'red' | 'blue'; countUp?: boolean }) {
-  const accentClass = accent === 'teal' ? 'text-[#39C6D8]' : accent === 'purple' ? 'text-[#8AA2F0]' : accent === 'amber' ? 'text-[#F2BB62]' : accent === 'red' ? 'text-[#F27683]' : accent === 'blue' ? 'text-[#F17FA8]' : 'text-foreground'
+  const accentClass = accent === 'teal' ? 'text-[color:var(--relay-lilac)]' : accent === 'purple' ? 'text-[color:var(--brand-blue)]' : accent === 'amber' ? 'text-[color:var(--relay-warning)]' : accent === 'red' ? 'text-[color:var(--relay-danger)]' : accent === 'blue' ? 'text-[color:var(--relay-teal)]' : 'text-foreground'
   const glow = accent ? METRIC_GLOW[accent] : 'rgba(232, 241, 247, 0.05)'
   const numeric = typeof value === 'number'
   return (
     <Tilt3D
       max={3}
       glare
-      className="group relative rounded-xl border border-[#1D2E42] bg-[#101C2C] p-4 transition-colors duration-150 hover:border-[#39C6D8]/25 hover:bg-[#142436]"
+      className="group relative rounded-xl border border-border bg-card p-4 transition-colors duration-150 hover:border-[#B47AFF]/25 hover:bg-secondary"
       style={{ boxShadow: `inset 0 1px 0 rgba(255,255,255,0.02)` }}
     >
       <div className="text-xs font-medium uppercase tracking-wide text-dim">{label}</div>
@@ -95,7 +95,7 @@ export function PageHeader({ title, description, actions, breadcrumb }: { title:
         <div className="mb-2 flex items-center gap-1.5 text-xs text-dim">
           {breadcrumb.map((b, i) => (
             <span key={i} className="flex items-center gap-1.5">
-              {i > 0 && <span className="text-[#1D2E42]">/</span>}
+              {i > 0 && <span className="text-[#223049]">/</span>}
               <span>{b}</span>
             </span>
           ))}
@@ -114,11 +114,11 @@ export function PageHeader({ title, description, actions, breadcrumb }: { title:
 
 export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#1D2E42] bg-[#101C2C]/50 px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-6 py-14 text-center">
       {icon ? (
         // Glyph floats gently + casts a teal halo — the empty state feels
         // alive instead of like a dead end.
-        <div className="relay-float mb-3 text-[#39C6D8] drop-shadow-[0_0_18px_rgba(57,198,216,0.35)]">{icon}</div>
+        <div className="relay-float mb-3 text-[color:var(--relay-lilac)] drop-shadow-[0_0_18px_rgba(180,122,255,0.35)]">{icon}</div>
       ) : null}
       <div className="text-sm font-medium">{title}</div>
       {description ? <div className="mt-1 max-w-sm text-xs text-dim">{description}</div> : null}
@@ -127,26 +127,19 @@ export function EmptyState({ icon, title, description, action }: { icon?: React.
   )
 }
 
-export function ErrorState({ message, retry }: { message: string; retry?: () => void }) {
-  return (
-    <div className="rounded-xl border border-[#F27683]/30 bg-[#F27683]/5 px-4 py-3 text-sm text-[#F27683]">
-      <div className="font-medium">Something went wrong</div>
-      <div className="mt-1 text-xs opacity-80">{message}</div>
-      {retry ? (
-        <button onClick={retry} className="mt-2 rounded-md border border-[#F27683]/40 px-2.5 py-1 text-xs hover:bg-[#F27683]/10">
-          Retry
-        </button>
-      ) : null}
-    </div>
-  )
+export function ErrorState({ message, retry, code }: { message: string; retry?: () => void; code?: string }) {
+  return <RelayErrorNotice code={code} message={message} onRetry={retry} compact />
 }
 
 export function SetupRequiredState({ title, detail, action }: { title: string; detail: string; action?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-[#F2BB62]/30 bg-[#F2BB62]/5 px-4 py-3 text-sm text-[#F2BB62]">
-      <div className="font-medium">{title}</div>
-      <div className="mt-1 text-xs opacity-90">{detail}</div>
-      {action ? <div className="mt-2">{action}</div> : null}
+    <div className="relay-glass flex items-start gap-3 rounded-xl border border-[#F2BB62]/30 px-4 py-3 text-sm text-[color:var(--relay-warning)]">
+      <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-[#F2BB62] shadow-[0_0_10px_rgba(242,187,98,0.7)]" />
+      <div className="min-w-0">
+        <div className="font-medium">{title}</div>
+        <div className="mt-1 text-xs opacity-90">{detail}</div>
+        {action ? <div className="mt-2">{action}</div> : null}
+      </div>
     </div>
   )
 }
@@ -168,10 +161,10 @@ export function DataTable<T>({ rows, columns, empty, keyOf, minWidth = 640, load
   if (loading) return <TableSkeleton rows={skeletonRows} cols={skeletonCols ?? Math.min(columns.length, 5)} minWidth={minWidth} />
   if (rows.length === 0 && empty) return <>{empty}</>
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#1D2E42]">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full text-sm" style={{ minWidth }}>
         <thead>
-          <tr className="border-b border-[#1D2E42] bg-[#0D1622]">
+          <tr className="border-b border-border bg-sidebar">
             {columns.map((c) => (
               <th key={c.key} className={cn('whitespace-nowrap px-3 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-dim md:px-4', c.className)}>
                 {c.header}
@@ -187,7 +180,7 @@ export function DataTable<T>({ rows, columns, empty, keyOf, minWidth = 640, load
             // so long lists never feel slow; motion-off/reduced-motion kill it.
             <tr
               key={`${keyOf(row)}-${i}`}
-              className="relay-row-in border-b border-[#16273C] transition-colors duration-150 last:border-0 hover:bg-[#142436]"
+              className="relay-row-in border-b border-[color:var(--border-subtle)] transition-colors duration-150 last:border-0 hover:bg-secondary"
               style={{ animationDelay: `${Math.min(i * 26, 360)}ms` }}
             >
               {columns.map((c) => (
@@ -211,8 +204,8 @@ export function SectionCard({ title, description, children, actions, className }
   return (
     // Scroll reveal wrapper: every card rises gently into view. Reveal gates
     // itself on the motion preference and renders statically when off.
-    <Reveal as="section" variant="rise" className={cn('rounded-xl border border-[#1D2E42] bg-[#101C2C]', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#16273C] px-4 py-3">
+    <Reveal as="section" variant="rise" className={cn('relay-glass rounded-xl', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--border-subtle)] px-4 py-3">
         <div>
           <h2 className="text-sm font-semibold">{title}</h2>
           {description ? <p className="mt-0.5 text-xs text-dim">{description}</p> : null}

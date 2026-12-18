@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useState } from 'react'
 import { useApi, api } from '@/lib/client/hooks'
@@ -51,7 +52,7 @@ export function TeamView() {
       toast.success(`Invitation created for ${email}`)
       invites.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Invitation failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -63,7 +64,7 @@ export function TeamView() {
       toast.success('Role updated')
       members.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed')
+      notifyError(err)
     }
   }
 
@@ -74,7 +75,7 @@ export function TeamView() {
       toast.success('Member removed')
       members.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed')
+      notifyError(err)
     }
   }
 
@@ -84,7 +85,7 @@ export function TeamView() {
       toast.success('Invitation revoked')
       invites.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed')
+      notifyError(err)
     }
   }
 
@@ -97,7 +98,7 @@ export function TeamView() {
       else toast.success(`Fresh link copied — share it with ${email} directly (email delivery not configured)`)
       invites.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Resend failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -112,30 +113,30 @@ export function TeamView() {
         actions={
           canManage ? (
             <Dialog open={inviteOpen} onOpenChange={(o) => { setInviteOpen(o); if (!o) setInviteLink(null) }}>
-              <DialogTrigger asChild><Button className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"><UserPlus className="mr-1.5 h-4 w-4" /> Invite member</Button></DialogTrigger>
-              <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C]">
+              <DialogTrigger asChild><Button className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"><UserPlus className="mr-1.5 h-4 w-4" /> Invite member</Button></DialogTrigger>
+              <DialogContent aria-describedby={undefined} className="border-border bg-card">
                 <DialogHeader><DialogTitle>Invite a member</DialogTitle></DialogHeader>
                 {inviteLink ? (
-                  <div className="rounded-lg border border-[#2ED3A6]/40 bg-[#2ED3A6]/5 p-3 text-xs">
-                    <div className="font-medium text-[#2ED3A6]">Invitation created. Email delivery is not configured in this environment — share the link directly:</div>
+                  <div className="rounded-lg border border-[#14F195]/40 bg-[#14F195]/5 p-3 text-xs">
+                    <div className="font-medium text-[color:var(--relay-success)]">Invitation created. Email delivery is not configured in this environment — share the link directly:</div>
                     <div className="mt-2 flex items-center gap-2">
-                      <code className="flex-1 truncate rounded bg-[#0D1622] px-2 py-1.5 font-mono text-[10px] text-[#39C6D8]">{inviteLink}</code>
-                      <Button size="sm" variant="outline" className="border-[#1D2E42]" onClick={() => { navigator.clipboard.writeText(inviteLink); toast.success('Copied') }}><Copy className="h-3.5 w-3.5" /></Button>
+                      <code className="flex-1 truncate rounded bg-sidebar px-2 py-1.5 font-mono text-[10px] text-[color:var(--relay-lilac)]">{inviteLink}</code>
+                      <Button size="sm" variant="outline" className="border-border" onClick={() => { navigator.clipboard.writeText(inviteLink); toast.success('Copied') }}><Copy className="h-3.5 w-3.5" /></Button>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" /></div>
+                    <div><Label>Email</Label><Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 border-border bg-sidebar" /></div>
                     <div>
                       <Label>Role</Label>
                       <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
-                        <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                        <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                        <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                        <SelectContent className="border-border bg-secondary">
                           {ROLES.filter((r) => r !== 'OWNER' || isOwner).map((r) => <SelectItem key={r} value={r}>{r.replaceAll('_', ' ')}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button onClick={invite} disabled={busy || !form.email} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Create invitation</Button>
+                    <Button onClick={invite} disabled={busy || !form.email} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Create invitation</Button>
                   </div>
                 )}
               </DialogContent>
@@ -154,12 +155,12 @@ export function TeamView() {
           { key: 'name', header: 'Member', render: (m) => <div><div className="text-sm">{m.name}</div><div className="text-[10px] text-dim">{m.email}</div></div> },
           { key: 'role', header: 'Role', render: (m) => canManage && m.role !== 'OWNER' ? (
             <Select value={m.role} onValueChange={(v) => changeRole(m.id, v)}>
-              <SelectTrigger className="h-8 w-full min-w-[9rem] border-[#1D2E42] bg-[#0D1622] text-xs sm:w-44"><SelectValue /></SelectTrigger>
-              <SelectContent className="border-[#1D2E42] bg-[#142436]">{ROLES.filter((r) => r !== 'OWNER' || isOwner).map((r) => <SelectItem key={r} value={r}>{r.replaceAll('_', ' ')}</SelectItem>)}</SelectContent>
+              <SelectTrigger className="h-8 w-full min-w-[9rem] border-border bg-sidebar text-xs sm:w-44"><SelectValue /></SelectTrigger>
+              <SelectContent className="border-border bg-secondary">{ROLES.filter((r) => r !== 'OWNER' || isOwner).map((r) => <SelectItem key={r} value={r}>{r.replaceAll('_', ' ')}</SelectItem>)}</SelectContent>
             </Select>
           ) : <span className="text-xs text-secondary">{m.role.replaceAll('_', ' ')}</span> },
           { key: 'login', header: 'Last active', render: (m) => <span className="text-xs text-dim">{m.lastLoginAt ? timeAgo(m.lastLoginAt) : 'never'}</span> },
-          { key: 'act', header: '', className: 'text-right', render: (m) => canManage && m.email !== session.user?.email ? <Button size="sm" variant="ghost" aria-label="Remove member" className="h-9 px-3 text-[#F27683]" onClick={() => remove(m.id)}><Trash2 className="h-3 w-3" /></Button> : null },
+          { key: 'act', header: '', className: 'text-right', render: (m) => canManage && m.email !== session.user?.email ? <Button size="sm" variant="ghost" aria-label="Remove member" className="h-9 px-3 text-[color:var(--relay-danger)]" onClick={() => remove(m.id)}><Trash2 className="h-3 w-3" /></Button> : null },
         ]}
       />
 
@@ -169,7 +170,7 @@ export function TeamView() {
         ) : (
           <div className="space-y-2">
             {(invites.data?.invitations ?? []).filter((i) => i.status === 'PENDING').map((i) => (
-              <div key={i.id} className="flex items-center justify-between rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3">
+              <div key={i.id} className="flex items-center justify-between rounded-lg border border-border bg-sidebar p-3">
                 <div>
                   <div className="text-xs">{i.email} <span className="text-dim">· {i.role.replaceAll('_', ' ')}</span></div>
                   <div className="text-[10px] text-dim">{inviteExpiryLabel(i.expiresAt)}</div>
@@ -179,7 +180,7 @@ export function TeamView() {
                     <Button size="sm" variant="ghost" className="h-9 px-3 text-xs text-dim" disabled={busy} onClick={() => resendInvite(i.id, i.email)}>
                       <RefreshCw className="mr-1 h-3 w-3" /> Resend / copy link
                     </Button>
-                    <Button size="sm" variant="ghost" className="h-9 px-3 text-xs text-[#F27683]" onClick={() => revokeInvite(i.id)}>Revoke</Button>
+                    <Button size="sm" variant="ghost" className="h-9 px-3 text-xs text-[color:var(--relay-danger)]" onClick={() => revokeInvite(i.id)}>Revoke</Button>
                   </div>
                 ) : null}
               </div>
@@ -198,7 +199,7 @@ export function TeamView() {
             ['Analyst', 'Read-only reports and transaction visibility'],
             ['Auditor', 'Read-only audit records and exports'],
           ].map(([r, d]) => (
-            <div key={r} className="rounded-lg border border-[#1D2E42] bg-[#0D1622] p-2.5">
+            <div key={r} className="rounded-lg border border-border bg-sidebar p-2.5">
               <div className="font-medium text-secondary">{r}</div>
               <div className="mt-0.5">{d}</div>
             </div>

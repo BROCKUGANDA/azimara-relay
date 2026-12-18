@@ -38,7 +38,7 @@ export function OverviewView() {
         title={`Welcome back, ${session.user?.name?.split(' ')[0] ?? 'operator'}`}
         description="Your payment operations at a glance. Everything below is real application state — nothing simulated."
         actions={
-          <MagneticButton onClick={() => navigate('/app/payments/new')} hapticEvent="select" className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#39C6D8] px-4 text-sm font-medium text-[#04121A] shadow-[0_0_18px_rgba(57,198,216,0.25)] transition-colors hover:bg-[#39C6D8]/90">
+          <MagneticButton onClick={() => navigate('/app/payments/new')} hapticEvent="select" className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#B47AFF] px-4 text-sm font-medium text-[#0A0612] shadow-[0_0_18px_rgba(180,122,255,0.25)] transition-colors hover:bg-[#B47AFF]/90">
             <Send className="h-4 w-4" /> New payment
           </MagneticButton>
         }
@@ -48,17 +48,17 @@ export function OverviewView() {
         <button onClick={() => navigate('/app/integrations')} className="mb-6 block w-full rounded-xl border border-[#F2BB62]/30 bg-[#F2BB62]/5 px-4 py-3 text-left transition-colors hover:bg-[#F2BB62]/10">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-medium text-[#F2BB62]">Payment routing is not configured</div>
+              <div className="text-sm font-medium text-[color:var(--relay-warning)]">Payment routing is not configured</div>
               <div className="mt-0.5 text-xs text-[#F2BB62]/70">Payments can be created and approved now; quoting and execution activate once you add provider credentials ({m?.providerEnvironment ?? 'DEVNET'}).</div>
             </div>
-            <Blocks className="h-5 w-5 shrink-0 text-[#F2BB62]" />
+            <Blocks className="h-5 w-5 shrink-0 text-[color:var(--relay-warning)]" />
           </div>
         </button>
       ) : null}
 
       {treasury.isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl bg-[#142436]" />)}
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl bg-secondary" />)}
         </div>
       ) : treasury.isError ? (
         <ErrorState message={treasury.error instanceof Error ? treasury.error.message : 'Something went wrong'} retry={() => treasury.refetch()} />
@@ -75,22 +75,22 @@ export function OverviewView() {
         {/* Onboarding checklist — dismissible (PATCH /api/onboarding) */}
         <SectionCard title="Workspace setup" description="Guided checklist — real completion state, not decorative progress." className="lg:col-span-1">
           {onboarding.isLoading ? (
-            <Skeleton className="h-40 bg-[#142436]" />
+            <Skeleton className="h-40 bg-secondary" />
           ) : (
             <div className="space-y-2.5">
               {(onboarding.data?.steps ?? []).map((s) => (
-                <button key={s.id} onClick={() => navigate(s.route.replace('#', ''))} className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-[#142436]">
-                  {s.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2ED3A6]" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-dim" />}
+                <button key={s.id} onClick={() => navigate(s.route.replace('#', ''))} className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-secondary">
+                  {s.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--relay-success)]" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-dim" />}
                   <span className="flex-1">
                     <span className={`block text-xs ${s.done ? 'text-dim line-through' : 'text-secondary'}`}>{s.label}</span>
-                    {!s.done ? <span className="text-[10px] text-[#39C6D8]">Go →</span> : null}
+                    {!s.done ? <span className="text-[10px] text-[color:var(--relay-lilac)]">Go →</span> : null}
                   </span>
                 </button>
               ))}
               <div className="flex items-center justify-between pt-1">
                 <div className="text-[11px] text-dim">{onboarding.data?.completed ?? 0}/{onboarding.data?.total ?? 5} complete</div>
                 <button
-                  className="text-[11px] text-dim hover:text-[#39C6D8]"
+                  className="text-[11px] text-dim hover:text-[color:var(--relay-lilac)]"
                   onClick={async () => {
                     try {
                       await api('/api/onboarding', { method: 'PATCH', json: { dismissed: true } })
@@ -114,15 +114,15 @@ export function OverviewView() {
               icon={<Send className="h-7 w-7" />}
               title="No payments yet"
               description="Create your first payment or batch — the full lifecycle from validation to settlement is live."
-              action={<Button size="sm" onClick={() => navigate('/app/payments/new')} className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Create payment</Button>}
+              action={<Button size="sm" onClick={() => navigate('/app/payments/new')} className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Create payment</Button>}
             />
           ) : (
             <div className="space-y-1">
               {(treasury.data?.recentPayments ?? []).map((p) => (
-                <button key={p.id} onClick={() => navigate(`/app/payments/${p.id}`)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[#142436]">
+                <button key={p.id} onClick={() => navigate(`/app/payments/${p.id}`)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-secondary">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="min-w-0 truncate font-mono text-[#39C6D8]">{p.reference}</span>
+                      <span className="min-w-0 truncate font-mono text-[color:var(--relay-lilac)]">{p.reference}</span>
                       <span className="text-dim">·</span>
                       <span className="truncate text-secondary">{p.recipientName ?? p.walletLabel ?? 'Unknown'}</span>
                     </div>
@@ -148,11 +148,11 @@ export function OverviewView() {
           <Reveal key={a.route} variant="scale" delay={i * 60} as="div">
             <button
               onClick={() => { haptic('tap'); navigate(a.route) }}
-              className="group flex w-full items-center gap-3 rounded-xl border border-[#1D2E42] bg-[#101C2C] p-4 text-left transition-all duration-150 hover:border-[#39C6D8]/25 hover:bg-[#142436]"
+              className="group flex w-full items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition-all duration-150 hover:border-[#B47AFF]/25 hover:bg-secondary"
             >
-              <span className="text-[#39C6D8] transition-transform duration-300 group-hover:scale-110">{a.icon}</span>
+              <span className="text-[color:var(--relay-lilac)] transition-transform duration-300 group-hover:scale-110">{a.icon}</span>
               <span className="flex-1 text-sm">{a.label}</span>
-              <ArrowRight className="h-4 w-4 text-dim transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[#39C6D8]" />
+              <ArrowRight className="h-4 w-4 text-dim transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[color:var(--relay-lilac)]" />
             </button>
           </Reveal>
         ))}
@@ -163,19 +163,19 @@ export function OverviewView() {
         <button onClick={() => navigate('/app/approvals')} className="mt-6 block w-full rounded-xl border border-[#8AA2F0]/30 bg-[#8AA2F0]/5 px-4 py-3 text-left hover:bg-[#8AA2F0]/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <CheckCheck className="h-5 w-5 text-[#8AA2F0]" />
+              <CheckCheck className="h-5 w-5 text-[color:var(--brand-blue)]" />
               <div>
-                <div className="text-sm font-medium text-[#8AA2F0]">{m.pendingApprovals} payment{m.pendingApprovals > 1 ? 's' : ''} awaiting approval</div>
+                <div className="text-sm font-medium text-[color:var(--brand-blue)]">{m.pendingApprovals} payment{m.pendingApprovals > 1 ? 's' : ''} awaiting approval</div>
                 <div className="text-xs text-[#8AA2F0]/70">Open the approval center to review with full policy evidence.</div>
               </div>
             </div>
-            <ArrowRight className="h-4 w-4 text-[#8AA2F0]" />
+            <ArrowRight className="h-4 w-4 text-[color:var(--brand-blue)]" />
           </div>
         </button>
       ) : null}
 
       <div className="mt-8 flex items-center gap-2 text-[11px] text-dim">
-        <ShieldCheck className="h-3.5 w-3.5 text-[#2ED3A6]" />
+        <ShieldCheck className="h-3.5 w-3.5 text-[color:var(--relay-success)]" />
         Non-custodial: no seed phrases or private keys are stored; no omnibus wallet holds customer funds; AI never signs or approves.
       </div>
     </div>

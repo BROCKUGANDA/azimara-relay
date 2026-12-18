@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useState } from 'react'
 import { useApi, api } from '@/lib/client/hooks'
@@ -60,7 +61,7 @@ export function SchedulesView() {
       setEditing(null)
       schedules.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Update failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -72,7 +73,7 @@ export function SchedulesView() {
       toast.success('Prepared to run now — the worker picks it up and the approval policy still applies')
       schedules.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed')
+      notifyError(err)
     }
   }
 
@@ -82,7 +83,7 @@ export function SchedulesView() {
       toast.success(`Schedule ${status.toLowerCase()}`)
       schedules.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed')
+      notifyError(err)
     }
   }
 
@@ -108,7 +109,7 @@ export function SchedulesView() {
       setOpen(false)
       schedules.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Schedule creation failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -122,17 +123,17 @@ export function SchedulesView() {
         breadcrumb={['Relay', 'Payments', 'Schedules']}
         actions={
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger asChild><Button className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"><Plus className="mr-1.5 h-4 w-4" /> New schedule</Button></DialogTrigger>
-            <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C]">
+            <DialogTrigger asChild><Button className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"><Plus className="mr-1.5 h-4 w-4" /> New schedule</Button></DialogTrigger>
+            <DialogContent aria-describedby={undefined} className="border-border bg-card">
               <DialogHeader><DialogTitle>Create schedule</DialogTitle></DialogHeader>
               <div className="space-y-3">
-                <div><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Monthly contractor retainer" className="mt-1 border-[#1D2E42] bg-[#0D1622]" /></div>
+                <div><Label>Name</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Monthly contractor retainer" className="mt-1 border-border bg-sidebar" /></div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Source wallet</Label>
                     <Select value={form.walletId} onValueChange={(v) => setForm({ ...form, walletId: v })}>
-                      <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue placeholder="Verified wallet" /></SelectTrigger>
-                      <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                      <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue placeholder="Verified wallet" /></SelectTrigger>
+                      <SelectContent className="border-border bg-secondary">
                         {(wallets.data?.wallets ?? []).filter((w) => w.ownershipStatus === 'VERIFIED').map((w) => <SelectItem key={w.id} value={w.id}>{w.label}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -140,8 +141,8 @@ export function SchedulesView() {
                   <div>
                     <Label>Recipient</Label>
                     <Select value={form.recipientId} onValueChange={(v) => setForm({ ...form, recipientId: v })}>
-                      <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue placeholder="Active recipient" /></SelectTrigger>
-                      <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                      <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue placeholder="Active recipient" /></SelectTrigger>
+                      <SelectContent className="border-border bg-secondary">
                         {(recipients.data?.recipients ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
@@ -151,21 +152,21 @@ export function SchedulesView() {
                   <div>
                     <Label>Asset</Label>
                     <Select value={form.mint} onValueChange={(v) => setForm({ ...form, mint: v })}>
-                      <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue placeholder="—" /></SelectTrigger>
-                      <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                      <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue placeholder="—" /></SelectTrigger>
+                      <SelectContent className="border-border bg-secondary">
                         {(assets.data?.assets ?? []).filter((a) => a.mint !== 'native:SOL').map((a) => <SelectItem key={a.mint} value={a.mint}>{a.symbol}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
                     <Label>Amount</Label>
-                    <Input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^0-9.]/g, '') })} className="mt-1 border-[#1D2E42] bg-[#0D1622] font-mono" />
+                    <Input value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^0-9.]/g, '') })} className="mt-1 border-border bg-sidebar font-mono" />
                   </div>
                   <div>
                     <Label>Recurrence</Label>
                     <Select value={form.recurrence} onValueChange={(v) => setForm({ ...form, recurrence: v })}>
-                      <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                      <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                      <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                      <SelectContent className="border-border bg-secondary">
                         <SelectItem value="WEEKLY">Weekly</SelectItem>
                         <SelectItem value="MONTHLY">Monthly</SelectItem>
                         <SelectItem value="QUARTERLY">Quarterly</SelectItem>
@@ -175,9 +176,9 @@ export function SchedulesView() {
                 </div>
                 <div>
                   <Label>First run</Label>
-                  <Input type="datetime-local" value={form.firstRunAt} onChange={(e) => setForm({ ...form, firstRunAt: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                  <Input type="datetime-local" value={form.firstRunAt} onChange={(e) => setForm({ ...form, firstRunAt: e.target.value })} className="mt-1 border-border bg-sidebar" />
                 </div>
-                <Button onClick={create} disabled={busy || !form.name.trim() || !form.walletId || !form.recipientId || !form.mint || !form.amount} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Create schedule</Button>
+                <Button onClick={create} disabled={busy || !form.name.trim() || !form.walletId || !form.recipientId || !form.mint || !form.amount} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Create schedule</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -189,19 +190,19 @@ export function SchedulesView() {
       {/* Edit dialog (portal-free, rendered inline when a schedule is being edited) */}
       {editing ? (
         <Dialog open onOpenChange={(o) => { if (!o) setEditing(null) }}>
-          <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C]">
+          <DialogContent aria-describedby={undefined} className="border-border bg-card">
             <DialogHeader><DialogTitle>Edit schedule</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div>
                 <Label>Name</Label>
-                <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                <Input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className="mt-1 border-border bg-sidebar" />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Recipient (leave as is to keep)</Label>
                   <Select value={editForm.recipientId || '__keep__'} onValueChange={(v) => setEditForm({ ...editForm, recipientId: v === '__keep__' ? '' : v })}>
-                    <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                    <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                    <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                    <SelectContent className="border-border bg-secondary">
                       <SelectItem value="__keep__">Keep {editing.recipientName}</SelectItem>
                       {(recipients.data?.recipients ?? []).filter((r) => r.id !== editing.id).map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}</SelectContent>
                   </Select>
@@ -209,8 +210,8 @@ export function SchedulesView() {
                 <div>
                   <Label>Recurrence</Label>
                   <Select value={editForm.recurrence} onValueChange={(v) => setEditForm({ ...editForm, recurrence: v })}>
-                    <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                    <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                    <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                    <SelectContent className="border-border bg-secondary">
                       <SelectItem value="WEEKLY">Weekly</SelectItem>
                       <SelectItem value="MONTHLY">Monthly</SelectItem>
                       <SelectItem value="QUARTERLY">Quarterly</SelectItem>
@@ -221,17 +222,17 @@ export function SchedulesView() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Amount ({editing.mintSymbol})</Label>
-                  <Input value={editForm.amount} onChange={(e) => setEditForm({ ...editForm, amount: e.target.value.replace(/[^0-9.]/g, '') })} className="mt-1 border-[#1D2E42] bg-[#0D1622] font-mono" />
+                  <Input value={editForm.amount} onChange={(e) => setEditForm({ ...editForm, amount: e.target.value.replace(/[^0-9.]/g, '') })} className="mt-1 border-border bg-sidebar font-mono" />
                 </div>
                 <div>
                   <Label>Next run (optional — now to run immediately)</Label>
-                  <Input type="datetime-local" value={editForm.nextRunAt} onChange={(e) => setEditForm({ ...editForm, nextRunAt: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                  <Input type="datetime-local" value={editForm.nextRunAt} onChange={(e) => setEditForm({ ...editForm, nextRunAt: e.target.value })} className="mt-1 border-border bg-sidebar" />
                 </div>
               </div>
               <p className="text-[11px] text-dim">Wallet and asset are fixed for the life of the schedule — cancel and recreate to change them. Runs always pass through the approval policy engine.</p>
               <div className="flex gap-2">
-                <Button onClick={saveEdit} disabled={busy} className="flex-1 bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Save changes</Button>
-                <Button variant="outline" onClick={() => setEditing(null)} disabled={busy} className="border-[#1D2E42]">Discard</Button>
+                <Button onClick={saveEdit} disabled={busy} className="flex-1 bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Save changes</Button>
+                <Button variant="outline" onClick={() => setEditing(null)} disabled={busy} className="border-border">Discard</Button>
               </div>
             </div>
           </DialogContent>
@@ -277,7 +278,7 @@ export function SchedulesView() {
                     <Button size="sm" variant="ghost" className="h-9 px-2 text-[11px] text-dim" onClick={() => setCancelConfirm(null)}>Keep</Button>
                   </>
                 ) : (
-                  <Button size="sm" variant="ghost" aria-label="Cancel schedule" className="h-9 w-9 justify-center text-xs text-[#F27683]" title="Cancel schedule" onClick={() => setCancelConfirm(s.id)}><XCircle className="h-3 w-3" /></Button>
+                  <Button size="sm" variant="ghost" aria-label="Cancel schedule" className="h-9 w-9 justify-center text-xs text-[color:var(--relay-danger)]" title="Cancel schedule" onClick={() => setCancelConfirm(s.id)}><XCircle className="h-3 w-3" /></Button>
                 )
               ) : null}
             </div>

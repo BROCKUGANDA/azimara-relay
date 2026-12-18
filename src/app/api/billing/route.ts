@@ -5,6 +5,7 @@ import { PLANS, entitlementsFor, type PlanId } from '@/lib/entitlements'
 import { audit } from '@/lib/audit'
 import { safeJsonParse } from '@/lib/safe-json'
 import { billingConfig, billingRpcHealth, createInvoiceForPlan, serializeInvoice, explorerAccount } from '@/lib/billing'
+import { paystackConfig } from '@/lib/paystack'
 
 export const GET = route(async ({ org }) => {
   const subscription = await db.subscription.findUnique({ where: { orgId: org.org.id } })
@@ -12,6 +13,7 @@ export const GET = route(async ({ org }) => {
   const invoices = await db.subscriptionInvoice.findMany({ where: { orgId: org.org.id }, orderBy: { createdAt: 'desc' }, take: 25 })
   const ent = entitlementsFor(org.org.plan)
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+  const paystack = paystackConfig()
   const [paymentsThisMonth, members, activeKeys, activeWallets, collection, rpcHealth] = await Promise.all([
     db.paymentRequest.count({ where: { orgId: org.org.id, createdAt: { gte: monthStart } } }),
     db.membership.count({ where: { orgId: org.org.id } }),
@@ -41,6 +43,18 @@ export const GET = route(async ({ org }) => {
       rpcHealth,
     },
     collectionNote: `Payment collection is live on Solana ${collection.network}: upgrade/renewal invoices settle automatically when the exact USDC amount arrives at the treasury. Treasury: ${collection.treasuryAddress}`,
+    gateways: {
+      solana: { enabled: true, network: collection.network, currency: 'USDC' },
+      paystack: paystack
+        ? {
+            enabled: true,
+            currency: paystack.currency,
+            publicKey: paystack.publicKey,
+            usdRateConfigured: paystack.usdRate != null,
+            planCodes: Object.keys(paystack.planCodes),
+          }
+        : { enabled: false, currency: null, publicKey: null, usdRateConfigured: false, planCodes: [] },
+    },
   })
 })
 

@@ -57,8 +57,8 @@ export function AuditView() {
         breadcrumb={['Relay', 'Administration', 'Audit trail']}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Input placeholder="Search action, resource…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} className="w-full border-[#1D2E42] bg-[#0D1622] sm:w-64" />
-        <button onClick={exportCsv} className="inline-flex h-9 items-center rounded-md border border-[#1D2E42] px-3 text-xs text-secondary transition-colors hover:bg-[#142436] hover:text-foreground">
+        <Input placeholder="Search action, resource…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} className="w-full border-border bg-sidebar sm:w-64" />
+        <button onClick={exportCsv} className="inline-flex h-9 items-center rounded-md border border-border px-3 text-xs text-secondary transition-colors hover:bg-secondary hover:text-foreground">
           <Download className="mr-1.5 h-3.5 w-3.5" /> Export CSV (90 days)
         </button>
       </div>
@@ -69,11 +69,11 @@ export function AuditView() {
         rows={audit.data?.entries ?? []}
         empty={<EmptyState title="No audit entries match" description="Actions appear as soon as operations run." />}
         columns={[
-          { key: 'action', header: 'Action', render: (e) => <span className="font-mono text-xs text-[#39C6D8]">{e.action}</span> },
+          { key: 'action', header: 'Action', render: (e) => <span className="font-mono text-xs text-[color:var(--relay-lilac)]">{e.action}</span> },
           { key: 'resource', header: 'Resource', render: (e) => <span className="text-xs text-secondary">{e.resourceType}{e.resourceId ? <span className="text-dim"> · {e.resourceId.slice(0, 10)}…</span> : null}</span> },
           { key: 'actor', header: 'Actor', render: (e) => (
             <div className="flex items-center gap-1.5">
-              <Badge variant="outline" className={`border text-[9px] ${e.actorType === 'SYSTEM' ? 'border-[#F17FA8]/40 text-[#F17FA8]' : e.actorType === 'AI' ? 'border-[#8AA2F0]/40 text-[#8AA2F0]' : e.actorType === 'API' ? 'border-[#39C6D8]/40 text-[#39C6D8]' : 'border-[#1D2E42] text-dim'}`}>{e.actorType}</Badge>
+              <Badge variant="outline" className={`border text-[9px] ${e.actorType === 'SYSTEM' ? 'border-[#39C6D8]/40 text-[color:var(--relay-teal)]' : e.actorType === 'AI' ? 'border-[#8AA2F0]/40 text-[color:var(--brand-blue)]' : e.actorType === 'API' ? 'border-[#B47AFF]/40 text-[color:var(--relay-lilac)]' : 'border-border text-dim'}`}>{e.actorType}</Badge>
               <span className="text-xs text-secondary">{e.actorName ?? '—'}</span>
             </div>
           ) },
@@ -86,8 +86,8 @@ export function AuditView() {
         <div className="mt-4 flex items-center justify-between text-xs text-dim">
           <span>Page {page} of {Math.ceil(audit.data.total / 40)}</span>
           <div className="flex gap-2">
-            <button className="min-h-9 rounded border border-[#1D2E42] px-3 py-2 hover:bg-[#142436] disabled:opacity-40" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <button className="min-h-9 rounded border border-[#1D2E42] px-3 py-2 hover:bg-[#142436] disabled:opacity-40" disabled={page >= Math.ceil(audit.data.total / 40)} onClick={() => setPage(page + 1)}>Next</button>
+            <button className="min-h-9 rounded border border-border px-3 py-2 hover:bg-secondary disabled:opacity-40" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <button className="min-h-9 rounded border border-border px-3 py-2 hover:bg-secondary disabled:opacity-40" disabled={page >= Math.ceil(audit.data.total / 40)} onClick={() => setPage(page + 1)}>Next</button>
           </div>
         </div>
       ) : null}

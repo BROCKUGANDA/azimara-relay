@@ -3,6 +3,7 @@
 // registry is identical so the queue backend can be swapped in production.
 
 import { db } from '@/lib/db'
+import { Prisma } from '@prisma/client'
 import { randomUUID } from 'crypto'
 
 type Processor = (payload: Record<string, unknown>, job: { id: string; orgId: string | null }) => Promise<void>
@@ -26,8 +27,12 @@ export async function enqueue(type: string, payload: Record<string, unknown> = {
         maxAttempts: opts?.maxAttempts ?? 5,
       },
     })
-  } catch {
-    // dedupeKey conflict → job already queued; fine.
+  } catch (err) {
+    // Only a dedupeKey conflict means "already queued". Every other database
+    // failure (connection loss, timeout, serialization error) must surface so
+    // the caller can retry — otherwise jobs are silently dropped forever.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002' && opts?.dedupeKey) return
+    throw err
   }
 }
 
@@ -60,29 +65,49 @@ async function runOne(): Promise<boolean> {
   const job = await claimJob()
   if (!job) return false
   const processor = processors.get(job.type)
+  // Renew the lease while a processor runs. Without this, any processor that
+  // exceeds MAX_LEASE_MS (slow RPC, big schedule) has its job released and a
+  // second worker can execute the same side-effecting processor concurrently.
+  const heartbeat = setInterval(() => {
+    db.jobRecord.updateMany({
+      where: { id: job.id, status: 'RUNNING', lockedBy: INSTANCE_ID },
+      data: { lockedAt: new Date() },
+    }).catch(() => undefined)
+  }, Math.floor(MAX_LEASE_MS / 5))
+  if (typeof heartbeat.unref === 'function') heartbeat.unref()
   try {
     if (!processor) throw new Error(`No processor registered for job type ${job.type}`)
     await processor(JSON.parse(job.payloadJson) as Record<string, unknown>, { id: job.id, orgId: job.orgId })
-    await db.jobRecord.update({ where: { id: job.id }, data: { status: 'DONE', lastError: null, updatedAt: new Date(), lockedAt: null } })
+    // Only the worker still holding the lease may finalize the job.
+    const finalized = await db.jobRecord.updateMany({
+      where: { id: job.id, status: 'RUNNING', lockedBy: INSTANCE_ID },
+      data: { status: 'DONE', lastError: null, updatedAt: new Date(), lockedAt: null },
+    })
+    if (finalized.count === 0) console.warn(JSON.stringify({ level: 'warn', msg: 'job_lease_lost', job: job.id, type: job.type }))
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
     const isSetupPending = message.includes('PROVIDER_SETUP_REQUIRED') || message.includes('credentials are not configured')
     const dead = job.attempts >= job.maxAttempts
-    await db.jobRecord.update({
-      where: { id: job.id },
+    const requeued = await db.jobRecord.updateMany({
+      where: { id: job.id, lockedBy: INSTANCE_ID, status: 'RUNNING' },
       data: {
         status: dead ? 'DEAD' : 'QUEUED',
         runAt: new Date(Date.now() + BACKOFF_BASE_MS * 2 ** job.attempts + Math.floor(Math.random() * 500)),
         lastError: message.slice(0, 500),
         lockedAt: null,
+        lockedBy: null,
       },
     })
-    if (isSetupPending && dead) {
+    if (requeued.count === 0) {
+      console.warn(JSON.stringify({ level: 'warn', msg: 'job_lease_lost_on_error', job: job.id, type: job.type }))
+    } else if (isSetupPending && dead) {
       // Setup-blocked jobs are parked quietly rather than alerting forever.
       console.warn(JSON.stringify({ level: 'warn', msg: 'job_dead_setup_pending', job: job.id, type: job.type }))
     } else if (dead) {
       console.error(JSON.stringify({ level: 'error', msg: 'job_dead_letter', job: job.id, type: job.type, err: message }))
     }
+  } finally {
+    clearInterval(heartbeat)
   }
   return true
 }

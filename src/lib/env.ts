@@ -19,6 +19,9 @@ const schema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().email().optional(),
   SMTP_FROM_NAME: z.string().optional(),
+  // Optional shared store for rate limiting across multiple instances.
+  // Without it the limiter is per-process (documented in the runbook).
+  REDIS_URL: z.string().optional(),
   // Resend HTTP API (preferred in environments where outbound SMTP is blocked).
   RESEND_API_KEY: z.string().optional(),
   // Where website contact submissions are delivered (best-effort email; the
@@ -37,6 +40,15 @@ const schema = z.object({
   ZAI_MODEL: z.string().default('glm-4.5'),
   GOOGLE_API_KEY: z.string().optional(),
   GOOGLE_MODEL: z.string().default('gemini-flash-lite-latest'),
+  // Paystack payment gateway (card, bank, USSD, transfer).
+  PAYSTACK_SECRET_KEY: z.string().optional(),
+  PAYSTACK_PUBLIC_KEY: z.string().optional(),
+  PAYSTACK_CURRENCY: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().default('NGN')),
+  // Explicit USD→local rate used to price plans on the gateway. Never guessed.
+  PAYSTACK_USD_RATE: z.preprocess((v) => (v === '' ? undefined : v), z.coerce.number().positive().optional()),
+  PAYSTACK_PLAN_STARTER: z.string().optional(),
+  PAYSTACK_PLAN_GROWTH: z.string().optional(),
+  PAYSTACK_PLAN_BUSINESS: z.string().optional(),
 })
 
 type Env = z.infer<typeof schema> & {

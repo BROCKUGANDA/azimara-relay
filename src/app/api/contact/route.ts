@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema)
     // Rate limit: contact forms are prime spam targets.
-    const rl = rateLimit(`contact:${clientIp(request)}`, 5, 60 * 60_000)
+    const rl = await rateLimit(`contact:${clientIp(request)}`, 5, 60 * 60_000)
     if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many messages from this address. Try again later.', 429)
 
     const record = await db.contactMessage.create({

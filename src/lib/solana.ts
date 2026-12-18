@@ -71,6 +71,9 @@ export async function rpc<T>(network: string, method: string, params: unknown[],
 export async function getSolBalance(network: string, address: string): Promise<{ lamports: string; blockhashSlot: number }> {
   const result = await rpc<{ context: { slot: number }; value: number }>(network, 'getBalance', [address])
   if (result?.value == null || result?.context?.slot == null) throw new Error('RPC returned a malformed balance response')
+  // Never silently round a lamport balance: numbers above MAX_SAFE_INTEGER
+  // lose integer precision when stringified. Surface the limitation instead.
+  if (!Number.isSafeInteger(result.value)) throw new Error('Balance exceeds safe integer precision — use a byte-encoded account read for this wallet')
   return { lamports: result.value.toString(), blockhashSlot: result.context.slot }
 }
 
@@ -117,12 +120,29 @@ export async function rpcHealthy(network: string): Promise<{ ok: boolean; slot?:
   }
 }
 
-export async function getSignatureStatus(network: string, signature: string): Promise<{ confirmed: boolean; status: string | null; slot?: number; err?: unknown } | null> {
+export async function getSignatureStatus(
+  network: string,
+  signature: string,
+  rpcFn: typeof rpc = rpc,
+): Promise<{ confirmed: boolean; status: string | null; slot?: number; err?: unknown } | null> {
   try {
-    const result = await rpc<{ value: ({ status: string; slot: number; err: unknown } | null)[] }>(network, 'getSignatureStatuses', [[signature], { searchTransactionHistory: true }])
+    // getSignatureStatuses returns `confirmationStatus` ("processed" |
+    // "confirmed" | "finalized") as a string and `status` as an object
+    // ({ Ok: null } | { Err: ... }). Only `confirmationStatus` can tell us
+    // whether a transaction has enough confirmations; comparing `status` to
+    // a string is always false and would strand every settled payment in
+    // SETTLEMENT_VERIFICATION forever. `rpcFn` is injectable for regression
+    // tests that use the real JSON-RPC response shape without network access.
+    const result = await rpcFn<{ value: ({ confirmationStatus?: string; status?: unknown; slot: number; err: unknown } | null)[] }>(network, 'getSignatureStatuses', [[signature], { searchTransactionHistory: true }])
     const v = result.value?.[0]
     if (!v) return null
-    return { confirmed: !!v && !v.err && (v.status === 'confirmed' || v.status === 'finalized'), status: v?.status ?? null, slot: v?.slot, err: v?.err ?? undefined }
+    const status = v.confirmationStatus ?? null
+    return {
+      confirmed: !v.err && (status === 'confirmed' || status === 'finalized'),
+      status,
+      slot: v.slot,
+      err: v.err ?? undefined,
+    }
   } catch {
     return null
   }

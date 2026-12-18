@@ -291,7 +291,7 @@ export function CountUp({
 // ─── PulseDot ───────────────────────────────────────────────────────────────
 // Live status indicator: a steady core with an expanding ring pulse.
 
-export function PulseDot({ color = '#39C6D8', size = 8, className }: { color?: string; size?: number; className?: string }) {
+export function PulseDot({ color = '#B47AFF', size = 8, className }: { color?: string; size?: number; className?: string }) {
   return (
     <span className={cn('relative inline-flex', className)} style={{ width: size, height: size }} aria-hidden>
       <span className="absolute inset-0 rounded-full animate-ping" style={{ backgroundColor: color, opacity: 0.4, animationDuration: '1.8s' }} />
@@ -315,7 +315,7 @@ export function ProgressFlow({
   tone?: 'teal' | 'blue' | 'purple' | 'amber' | 'green' | 'red'
   className?: string
 }) {
-  const toneHex = { teal: '#39C6D8', blue: '#F17FA8', purple: '#8AA2F0', amber: '#F2BB62', green: '#2ED3A6', red: '#F27683' }[tone]
+  const toneHex = { teal: '#B47AFF', blue: '#8AA2F0', purple: '#B47AFF', amber: '#F2BB62', green: '#14F195', red: '#FF6B7D' }[tone]
   return (
     <div className={cn('flex items-center', className)} role="img" aria-label={`Progress: ${steps.slice(0, current + 1).join(', ') || steps[0]}`}>
       {steps.map((label, i) => {
@@ -330,9 +330,9 @@ export function ProgressFlow({
                   active && 'relay-flow-active',
                 )}
                 style={{
-                  borderColor: done || active ? toneHex : '#1D2E42',
+                  borderColor: done || active ? toneHex : '#223049',
                   backgroundColor: done ? `${toneHex}22` : active ? `${toneHex}14` : 'transparent',
-                  color: done || active ? toneHex : '#64798F',
+                  color: done || active ? toneHex : '#7C90A8',
                 }}
               >
                 {done ? '✓' : i + 1}
@@ -342,12 +342,44 @@ export function ProgressFlow({
             {i < steps.length - 1 ? (
               <span
                 className="mx-1.5 mb-3.5 h-px w-6 sm:w-10 transition-colors duration-500"
-                style={{ backgroundColor: done ? toneHex : '#1D2E42' }}
+                style={{ backgroundColor: done ? toneHex : '#223049' }}
               />
             ) : null}
           </div>
         )
       })}
     </div>
+  )
+}
+
+// ─── VinylRecord ─────────────────────────────────────────────────────────────
+// The "settlement record": a grooved disc that turns while work is in flight,
+// engages a needle, then locks on a terminal state. Purely decorative — callers
+// must render the textual status next to it. Reduced motion renders it static.
+export type RecordState = 'idle' | 'spinning' | 'settled' | 'failed'
+
+export function VinylRecord({
+  state = 'spinning',
+  size = 88,
+  speed,
+  className,
+}: {
+  state?: RecordState
+  size?: number
+  /** Milliseconds per revolution. Defaults to the calm 1200ms token. */
+  speed?: number
+  className?: string
+}) {
+  const style = {
+    '--record-size': `${size}px`,
+    ...(speed ? { '--record-speed': `${speed}ms` } : {}),
+  } as React.CSSProperties
+  return (
+    <span className={cn('relay-record', className)} data-state={state} style={style} aria-hidden>
+      <span className="relay-record-disc" />
+      <span className="relay-record-label" />
+      <span className="relay-record-spindle" />
+      <span className="relay-record-needle" />
+    </span>
   )
 }

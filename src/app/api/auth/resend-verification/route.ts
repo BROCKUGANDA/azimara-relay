@@ -11,7 +11,7 @@ import { SITE_URL } from '@/lib/site'
 /// surfaced through the interface (development only) instead of faked success.
 export const POST = authRoute(
   async ({ auth, request }) => {
-    const rl = rateLimit(`verify-resend:${clientIp(request)}`, 5, 60 * 60_000)
+    const rl = await rateLimit(`verify-resend:${clientIp(request)}`, 5, 60 * 60_000)
     if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many resend requests. Try again later.', 429)
 
     const user = await db.user.findUnique({ where: { id: auth.user.id } })

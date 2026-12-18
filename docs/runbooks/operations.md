@@ -2,7 +2,7 @@
 
 ## Background workers
 
-The worker boots via `src/instrumentation.ts` (once per server process) and processes a DB-backed queue (`JobRecord`) every 4 seconds: up to 5 jobs per tick, atomic claim with leases (5-minute max), exponential backoff with jitter, dead-letter (`DEAD`) after max attempts.
+The worker boots via `src/instrumentation.ts` (once per server process) and processes a DB-backed queue (`JobRecord`) every 4 seconds: up to 5 jobs per tick, atomic claim with leases (5-minute max) that are heartbeated during long processors, exponential backoff with jitter, dead-letter (`DEAD`) after max attempts. Claim and completion are conditional on the owning worker ID, so two instances cannot execute the same job. Rate limiting is shared across instances when `REDIS_URL` is set (`relay:rl:*` sorted sets, atomic Lua script); without it each process has its own counters.
 
 | Processor | Schedule | Purpose |
 |---|---|---|

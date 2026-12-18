@@ -15,7 +15,7 @@ const schema = z.object({
 /// every OTHER session — the current one stays alive so the user keeps working.
 export const POST = authRoute(
   async ({ auth, request }) => {
-    const rl = rateLimit(`pw-change:${clientIp(request)}`, 10, 60 * 60_000)
+    const rl = await rateLimit(`pw-change:${clientIp(request)}`, 10, 60 * 60_000)
     if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many attempts. Try again later.', 429)
     const body = await readJson(request, schema)
     const user = await db.user.findUnique({ where: { id: auth.user.id } })

@@ -16,7 +16,7 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, bodySchema)
-    const rl = rateLimit(`register:${clientIp(request)}`, 30, 60 * 60_000)
+    const rl = await rateLimit(`register:${clientIp(request)}`, 30, 60 * 60_000)
     if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many registration attempts. Try again later.', 429)
     const result = await registerUser({ name: body.name, email: body.email, password: body.password })
     let organization: import('@prisma/client').Organization | null = null

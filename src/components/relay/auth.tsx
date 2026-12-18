@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useSession } from '@/lib/client/store'
@@ -11,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { haptic } from '@/lib/client/motion'
 import { LogoGlyph } from './glyphs'
+import { ThemeToggle } from './theme-toggle'
 import { ShieldCheck, CheckCircle2, AlertTriangle, Building2 } from 'lucide-react'
 
 type Mode = 'login' | 'register' | 'verify' | 'mfa' | 'create-org' | 'invite' | 'forgot' | 'reset'
@@ -18,20 +20,21 @@ type Mode = 'login' | 'register' | 'verify' | 'mfa' | 'create-org' | 'invite' | 
 function AuthFrame({ children, title, sub }: { children: React.ReactNode; title: string; sub: string }) {
   const { navigate } = useRouter()
   return (
-    <div className="relay-radial flex min-h-screen items-center justify-center bg-[#0A1220] px-4 py-10">
+    <div className="relay-radial flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="relay-grid-bg absolute inset-0 pointer-events-none" />
       <div className="relative w-full max-w-md">
         <div className="mb-6 text-center">
           <LogoGlyph size={40} className="mx-auto" />
-          <div className="mt-3 text-sm font-semibold tracking-tight">AZIMARA <span className="text-[#39C6D8]">RELAY</span></div>
+          <div className="mt-3 text-sm font-semibold tracking-tight">AZIMARA <span className="text-[color:var(--relay-lilac)]">RELAY</span></div>
         </div>
-        <Card className="view-enter border-[#1D2E42] bg-[#101C2C] p-6">
+        <Card className="view-enter border-border bg-card p-6">
           <h1 className="text-lg font-semibold">{title}</h1>
           <p className="mt-1 text-xs text-dim">{sub}</p>
           <div className="mt-5">{children}</div>
         </Card>
-        <div className="mt-4 text-center text-xs text-dim">
-          <button className="hover:text-[#39C6D8]" onClick={() => navigate('/')}>← Back to site</button>
+        <div className="mt-4 flex items-center justify-center gap-3 text-center text-xs text-dim">
+          <button className="hover:text-[color:var(--relay-lilac)]" onClick={() => navigate('/')}>← Back to site</button>
+          <ThemeToggle />
         </div>
       </div>
     </div>
@@ -115,7 +118,7 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
         await session.refresh()
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Registration failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -138,7 +141,7 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
       }
     } catch (err) {
       haptic('error')
-      toast.error(err instanceof Error ? err.message : 'Sign in failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -155,7 +158,7 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
       toast.success('Signed in')
     } catch (err) {
       haptic('error')
-      toast.error(err instanceof Error ? err.message : 'Invalid code')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -171,7 +174,7 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
       if (t) setForgotDevLink(`#/reset/${t}`)
       toast.success('If that email has an account, a reset link is on its way')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not submit the request')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -193,7 +196,7 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
       toast.success('Password updated — sign in with your new password')
     } catch (err) {
       haptic('error')
-      toast.error(err instanceof Error ? err.message : 'Reset failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -204,13 +207,13 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
       <AuthFrame title="Reset your password" sub="We will email a single-use reset link to the address on your account.">
         {forgotState === 'submitted' ? (
           <div className="flex flex-col items-center gap-3 py-2 text-center">
-            <CheckCircle2 className="h-10 w-10 text-[#2ED3A6]" />
+            <CheckCircle2 className="h-10 w-10 text-[color:var(--relay-success)]" />
             <div className="text-sm font-medium">Check your inbox</div>
             <p className="text-xs text-dim">If an account exists for {email.trim()}, a reset link is on its way. The link expires in one hour.</p>
             {forgotDevLink ? (
-              <div className="w-full rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3 text-left text-xs text-[#F2BB62]">
+              <div className="w-full rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3 text-left text-xs text-[color:var(--relay-warning)]">
                 <div className="flex items-center gap-1.5 font-medium"><ShieldCheck className="h-3.5 w-3.5" /> Email delivery not configured in this environment</div>
-                <button className="mt-1.5 block w-full truncate rounded bg-[#0B0E1A] px-2 py-1.5 text-left font-mono text-[10px] text-[#39C6D8] hover:underline" onClick={() => { window.location.hash = forgotDevLink.slice(1) }}>
+                <button className="mt-1.5 block w-full truncate rounded bg-background px-2 py-1.5 text-left font-mono text-[10px] text-[color:var(--relay-lilac)] hover:underline" onClick={() => { window.location.hash = forgotDevLink.slice(1) }}>
                   {forgotDevLink}
                 </button>
               </div>
@@ -221,13 +224,13 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
           <div className="space-y-3">
             <div>
               <Label htmlFor="email">Work email</Label>
-              <Input id="email" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 border-[#263249] bg-[#0B0E1A]" />
+              <Input id="email" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 border-[#263249] bg-background" />
             </div>
-            <Button onClick={submitForgot} disabled={busy} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+            <Button onClick={submitForgot} disabled={busy} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
               {busy ? 'Sending…' : 'Send reset link'}
             </Button>
             <div className="pt-1 text-center text-xs text-dim">
-              Remembered it? <button className="text-[#39C6D8] hover:underline" onClick={() => navigate('/login')}>Back to sign in</button>
+              Remembered it? <button className="text-[color:var(--relay-lilac)] hover:underline" onClick={() => navigate('/login')}>Back to sign in</button>
             </div>
           </div>
         )}
@@ -240,24 +243,24 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
       <AuthFrame title="Choose a new password" sub="Pick a strong password — at least 10 characters. All other sessions will be signed out.">
         {resetDone ? (
           <div className="flex flex-col items-center gap-3 py-4 text-center">
-            <CheckCircle2 className="h-10 w-10 text-[#2ED3A6]" />
+            <CheckCircle2 className="h-10 w-10 text-[color:var(--relay-success)]" />
             <div className="text-sm font-medium">Password updated</div>
             <p className="text-xs text-dim">Your new password is active and previous sessions were revoked.</p>
-            <Button onClick={() => navigate('/login')} className="mt-2 bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Go to sign in</Button>
+            <Button onClick={() => navigate('/login')} className="mt-2 bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Go to sign in</Button>
           </div>
         ) : (
           <div className="space-y-3">
             <div>
               <Label htmlFor="new-password">New password</Label>
-              <Input id="new-password" type="password" placeholder="Minimum 10 characters" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 border-[#263249] bg-[#0B0E1A]" />
+              <Input id="new-password" type="password" placeholder="Minimum 10 characters" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1.5 border-[#263249] bg-background" />
             </div>
             <div>
               <Label htmlFor="confirm-password">Confirm password</Label>
               <Input id="confirm-password" type="password" placeholder="Repeat the new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} onKeyDown={(e) => {
                 if (e.key === 'Enter' && !(e.nativeEvent instanceof KeyboardEvent && e.nativeEvent.isComposing)) submitReset()
-              }} className="mt-1.5 border-[#263249] bg-[#0B0E1A]" />
+              }} className="mt-1.5 border-[#263249] bg-background" />
             </div>
-            <Button onClick={submitReset} disabled={busy} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+            <Button onClick={submitReset} disabled={busy} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
               {busy ? 'Updating…' : 'Update password'}
             </Button>
           </div>
@@ -277,12 +280,12 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
               ))}
             </InputOTPGroup>
           </InputOTP>
-          <Button onClick={submitMfa} disabled={busy} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+          <Button onClick={submitMfa} disabled={busy} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
             Verify and continue
           </Button>
           {/* A wrong device / lost code must not trap the user on this screen. */}
           <button
-            className="text-center text-xs text-dim hover:text-[#39C6D8]"
+            className="text-center text-xs text-dim hover:text-[color:var(--relay-lilac)]"
             onClick={async () => {
               await session.signOut()
               navigate('/login')
@@ -301,20 +304,20 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           {verifyState === 'ok' ? (
             <>
-              <CheckCircle2 className="h-10 w-10 text-[#2ED3A6]" />
+              <CheckCircle2 className="h-10 w-10 text-[color:var(--relay-success)]" />
               <div className="text-sm font-medium">Email verified</div>
               <p className="text-xs text-dim">You can now sign in and use all workspace features.</p>
-              <Button onClick={() => navigate('/login')} className="mt-2 bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Go to sign in</Button>
+              <Button onClick={() => navigate('/login')} className="mt-2 bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Go to sign in</Button>
             </>
           ) : verifyState === 'error' ? (
             <>
-              <AlertTriangle className="h-10 w-10 text-[#F27683]" />
+              <AlertTriangle className="h-10 w-10 text-[color:var(--relay-danger)]" />
               <div className="text-sm font-medium">Verification failed</div>
               <p className="text-xs text-dim">The link is invalid or expired. Register again to receive a fresh verification flow.</p>
-              <Button variant="outline" onClick={() => navigate('/register')} className="mt-2 border-[#1D2E42]">Back to registration</Button>
+              <Button variant="outline" onClick={() => navigate('/register')} className="mt-2 border-border">Back to registration</Button>
             </>
           ) : (
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1D2E42] border-t-[#39C6D8]" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-[#B47AFF]" />
           )}
         </div>
       </AuthFrame>
@@ -327,16 +330,16 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           {inviteState === 'ok' ? (
             <>
-              <CheckCircle2 className="h-10 w-10 text-[#2ED3A6]" />
+              <CheckCircle2 className="h-10 w-10 text-[color:var(--relay-success)]" />
               <div className="text-sm font-medium">You&apos;re in</div>
-              <Button onClick={() => navigate('/app')} className="mt-2 bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Open workspace</Button>
+              <Button onClick={() => navigate('/app')} className="mt-2 bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Open workspace</Button>
             </>
           ) : inviteState === 'needs-account' ? (
             <>
-              <Building2 className="h-8 w-8 text-[#39C6D8]" />
+              <Building2 className="h-8 w-8 text-[color:var(--relay-lilac)]" />
               <div className="text-sm font-medium">Create your account to accept</div>
               <p className="text-xs text-dim">The invited email ({inviteInfo.email ?? 'this address'}) has no account yet. Provide a password below to finish joining.</p>
-              <Input type="password" placeholder="Choose a password (min 10 chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="border-[#1D2E42] bg-[#0D1622]" />
+              <Input type="password" placeholder="Choose a password (min 10 chars)" value={password} onChange={(e) => setPassword(e.target.value)} className="border-border bg-sidebar" />
               <Button
                 onClick={async () => {
                   if (password.length < 10) return toast.error('Password must be at least 10 characters')
@@ -347,25 +350,25 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
                     await session.refresh()
                     navigate('/app')
                   } catch (err) {
-                    toast.error(err instanceof Error ? err.message : 'Failed to accept invitation')
+                    notifyError(err)
                   } finally {
                     setBusy(false)
                   }
                 }}
                 disabled={busy}
-                className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"
+                className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"
               >
                 Accept invitation
               </Button>
             </>
           ) : inviteState === 'error' ? (
             <>
-              <AlertTriangle className="h-10 w-10 text-[#F27683]" />
+              <AlertTriangle className="h-10 w-10 text-[color:var(--relay-danger)]" />
               <div className="text-sm font-medium">Invitation invalid</div>
               <p className="text-xs text-dim">This invitation is revoked, expired, or already used.</p>
             </>
           ) : (
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#1D2E42] border-t-[#39C6D8]" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-[#B47AFF]" />
           )}
         </div>
       </AuthFrame>
@@ -378,7 +381,7 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
         <div className="space-y-3">
           <div>
             <Label htmlFor="org-name">Organization name</Label>
-            <Input id="org-name" placeholder="Acme Treasury" value={orgName} onChange={(e) => setOrgName(e.target.value)} className="mt-1.5 border-[#1D2E42] bg-[#0D1622]" />
+            <Input id="org-name" placeholder="Acme Treasury" value={orgName} onChange={(e) => setOrgName(e.target.value)} className="mt-1.5 border-border bg-sidebar" />
           </div>
           <Button
             onClick={async () => {
@@ -389,19 +392,19 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
                 await session.refresh()
                 navigate('/app')
               } catch (err) {
-                toast.error(err instanceof Error ? err.message : 'Failed to create organization')
+                notifyError(err)
               } finally {
                 setBusy(false)
               }
             }}
             disabled={busy}
-            className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"
+            className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"
           >
             Create organization
           </Button>
           {/* Must actually destroy the session: navigating alone bounces off
               the authenticated-user guard straight back to this screen. */}
-          <button className="w-full text-center text-xs text-dim hover:text-[#39C6D8]" onClick={async () => { await session.signOut(); navigate('/login') }}>Sign out instead</button>
+          <button className="w-full text-center text-xs text-dim hover:text-[color:var(--relay-lilac)]" onClick={async () => { await session.signOut(); navigate('/login') }}>Sign out instead</button>
         </div>
       </AuthFrame>
     )
@@ -414,39 +417,39 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
         {isRegister && (
           <div>
             <Label htmlFor="name">Full name</Label>
-            <Input id="name" placeholder="Ada Obi" value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 border-[#1D2E42] bg-[#0D1622]" />
+            <Input id="name" placeholder="Ada Obi" value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5 border-border bg-sidebar" />
           </div>
         )}
         <div>
           <Label htmlFor="email">Work email</Label>
-          <Input id="email" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 border-[#1D2E42] bg-[#0D1622]" />
+          <Input id="email" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1.5 border-border bg-sidebar" />
         </div>
         <div>
           <Label htmlFor="password">Password</Label>
           <Input id="password" type="password" placeholder={isRegister ? 'Minimum 10 characters' : '••••••••••'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => {
             // IME-composition Enter (CJK candidates confirm) must not submit.
             if (e.key === 'Enter' && !(e.nativeEvent instanceof KeyboardEvent && e.nativeEvent.isComposing)) { if (isRegister) register(); else login() }
-          }} className="mt-1.5 border-[#1D2E42] bg-[#0D1622]" />
+          }} className="mt-1.5 border-border bg-sidebar" />
         </div>
         {isRegister && (
           <div>
             <Label htmlFor="org">Organization (optional — create later)</Label>
-            <Input id="org" placeholder="Acme Treasury" value={orgName} onChange={(e) => setOrgName(e.target.value)} className="mt-1.5 border-[#1D2E42] bg-[#0D1622]" />
+            <Input id="org" placeholder="Acme Treasury" value={orgName} onChange={(e) => setOrgName(e.target.value)} className="mt-1.5 border-border bg-sidebar" />
           </div>
         )}
-        <Button onClick={isRegister ? register : login} disabled={busy} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+        <Button onClick={isRegister ? register : login} disabled={busy} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
           {busy ? 'Working…' : isRegister ? 'Create account' : 'Sign in'}
         </Button>
         {!isRegister && (
           <div className="text-center">
-            <button className="text-xs text-dim hover:text-[#39C6D8]" onClick={() => navigate('/forgot')}>Forgot password?</button>
+            <button className="text-xs text-dim hover:text-[color:var(--relay-lilac)]" onClick={() => navigate('/forgot')}>Forgot password?</button>
           </div>
         )}
         {devVerifyLink ? (
-          <div className="rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3 text-xs text-[#F2BB62]">
+          <div className="rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3 text-xs text-[color:var(--relay-warning)]">
             <div className="flex items-center gap-1.5 font-medium"><ShieldCheck className="h-3.5 w-3.5" /> Email delivery not configured in this environment</div>
             <p className="mt-1 text-[#F2BB62]/80">In production this link would be emailed. Development verification:</p>
-            <button className="mt-1.5 block w-full truncate rounded bg-[#0D1622] px-2 py-1.5 text-left font-mono text-[10px] text-[#39C6D8] hover:underline" onClick={() => {
+            <button className="mt-1.5 block w-full truncate rounded bg-sidebar px-2 py-1.5 text-left font-mono text-[10px] text-[color:var(--relay-lilac)] hover:underline" onClick={() => {
               // SPA-internal navigation only: a reload here races the hashchange
               // router, which auto-verifies the token on the old page before the
               // fresh page repeats the call against a now-consumed token.
@@ -458,9 +461,9 @@ export function AuthView({ mode, token }: { mode: Mode; token?: string }) {
         ) : null}
         <div className="pt-1 text-center text-xs text-dim">
           {isRegister ? (
-            <>Already have an account? <button className="text-[#39C6D8] hover:underline" onClick={() => navigate('/login')}>Sign in</button></>
+            <>Already have an account? <button className="text-[color:var(--relay-lilac)] hover:underline" onClick={() => navigate('/login')}>Sign in</button></>
           ) : (
-            <>New to AZIMARA RELAY? <button className="text-[#39C6D8] hover:underline" onClick={() => navigate('/register')}>Create an account</button></>
+            <>New to AZIMARA RELAY? <button className="text-[color:var(--relay-lilac)] hover:underline" onClick={() => navigate('/register')}>Create an account</button></>
           )}
         </div>
       </div>

@@ -4,7 +4,10 @@
 // Financial amounts are exact integer base-unit strings. Never floats.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // The production VPS runs Ubuntu/Debian with OpenSSL 3. Include the Linux
+  // engine so standalone builds work when produced from Windows/macOS.
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -323,6 +326,9 @@ model PaymentRequest {
   reconciliation ReconciliationRecord?
 
   @@unique([orgId, reference])
+  // Database backstop: even if an application-level idempotency claim is
+  // bypassed, the same client key can never create two payments.
+  @@unique([orgId, idempotencyKey])
   @@index([orgId, status, createdAt])
   @@index([orgId, batchId])
   @@index([sourceWalletId])
@@ -347,7 +353,7 @@ model PaymentQuote {
   expiresAt         DateTime
   createdAt         DateTime @default(now())
 
-  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
   @@index([paymentId, status])
 }
@@ -360,7 +366,7 @@ model ApprovalEvent {
   dataJson  String   @default("{}")
   createdAt DateTime @default(now())
 
-  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
   @@index([paymentId, createdAt])
 }
@@ -402,7 +408,7 @@ model PaymentBatchItem {
   paymentId      String?
   rowIndex       Int      @default(0)
 
-  batch PaymentBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batch PaymentBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([batchId, status])
 }
@@ -464,7 +470,7 @@ model FeeRecord {
   providerRef    String?
   createdAt      DateTime @default(now())
 
-  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
   @@index([paymentId, basis])
 }
@@ -573,7 +579,7 @@ model ProviderTransferEvent {
   source      String   @default("WEBHOOK") // WEBHOOK | POLL
   createdAt   DateTime @default(now())
 
-  transfer ProviderTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  transfer ProviderTransfer @relation(fields: [transferId], references: [id], onDelete: Restrict)
 
   @@index([transferId, createdAt])
 }
@@ -588,7 +594,7 @@ model TransactionSignature {
   confirmedAt DateTime?
   submittedAt DateTime @default(now())
 
-  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payment PaymentRequest @relation(fields: [paymentId], references: [id], onDelete: Restrict)
 
   @@unique([signature])
   @@index([paymentId])
@@ -767,6 +773,13 @@ model SubscriptionInvoice {
   confirmedSignature String?   @unique
   confirmedSlot      Int?
   confirmedAt        DateTime?
+  // Collection channel: SOLANA (USDC on-chain) | PAYSTACK (card, bank, USSD,
+  // transfer via the Paystack gateway). providerReference is the gateway
+  // transaction reference (unique → webhook retries can never double-credit).
+  provider           String    @default("SOLANA")
+  providerReference  String?   @unique
+  paidAmount         String?   // exact amount received, in the provider's base units
+  paidCurrency       String?
   expiresAt          DateTime
   metaJson           String    @default("{}")
   createdAt          DateTime  @default(now())
@@ -807,6 +820,23 @@ model PlatformConfig {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+// Raw payment-gateway events (Paystack webhooks), stored before processing.
+// [provider, eventId] is unique so replayed deliveries are idempotent.
+model PaymentGatewayEvent {
+  id          String    @id @default(cuid())
+  provider    String    // PAYSTACK
+  eventId     String    // provider event/transaction identifier
+  eventType   String
+  payloadJson String
+  status      String    @default("RECEIVED") // RECEIVED | PROCESSED | IGNORED | FAILED
+  error       String?
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+  @@index([provider, createdAt])
 }
 
 // ─── AI (Relay Intelligence) ───────────────────────────────────────────────

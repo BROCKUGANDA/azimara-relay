@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useState } from 'react'
 import { useApi, api } from '@/lib/client/hooks'
@@ -107,7 +108,7 @@ export function WalletsView() {
       setVerifyMsg(null)
       wallets.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Verification failed')
+      notifyError(err)
     } finally {
       setVerifying(false)
     }
@@ -120,7 +121,7 @@ export function WalletsView() {
       toast.success('Wallet revoked')
       wallets.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Revoke failed')
+      notifyError(err)
     }
   }
 
@@ -152,7 +153,7 @@ export function WalletsView() {
       setEditing(null)
       wallets.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Update failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -167,7 +168,7 @@ export function WalletsView() {
       const d = await api<WalletDetail>(`/api/wallets/${walletId}`)
       setDetail(d)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not load wallet history')
+      notifyError(err)
       setDetailId(null)
     } finally {
       setDetailLoading(false)
@@ -183,9 +184,9 @@ export function WalletsView() {
         actions={
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"><Wallet className="mr-1.5 h-4 w-4" /> Register wallet</Button>
+              <Button className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"><Wallet className="mr-1.5 h-4 w-4" /> Register wallet</Button>
             </DialogTrigger>
-            <DialogContent className="border-[#1D2E42] bg-[#101C2C]">
+            <DialogContent className="border-border bg-card">
               <DialogHeader>
                 <DialogTitle>Register a wallet</DialogTitle>
                 <DialogDescription>
@@ -195,18 +196,18 @@ export function WalletsView() {
               <div className="space-y-3">
                 <div>
                   <Label>Label</Label>
-                  <Input placeholder="Main treasury" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                  <Input placeholder="Main treasury" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className="mt-1 border-border bg-sidebar" />
                 </div>
                 <div>
                   <Label>Address (read-only mode)</Label>
-                  <Input placeholder="Solana public key" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622] font-mono text-xs" />
+                  <Input placeholder="Solana public key" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="mt-1 border-border bg-sidebar font-mono text-xs" />
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Network</Label>
                     <Select value={form.network} onValueChange={(v) => setForm({ ...form, network: v })}>
-                      <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                      <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                      <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                      <SelectContent className="border-border bg-secondary">
                         <SelectItem value="devnet">Devnet</SelectItem>
                         <SelectItem value="mainnet-beta">Mainnet-beta</SelectItem>
                       </SelectContent>
@@ -215,8 +216,8 @@ export function WalletsView() {
                   <div>
                     <Label>Kind</Label>
                     <Select value={form.kind} onValueChange={(v) => setForm({ ...form, kind: v })}>
-                      <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                      <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                      <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                      <SelectContent className="border-border bg-secondary">
                         <SelectItem value="TREASURY">Treasury</SelectItem>
                         <SelectItem value="OPERATIONAL">Operational</SelectItem>
                       </SelectContent>
@@ -224,15 +225,15 @@ export function WalletsView() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-                  <Button disabled={busy || !form.label.trim()} onClick={() => registerWallet('WALLET')} className="flex-1 bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">
+                  <Button disabled={busy || !form.label.trim()} onClick={() => registerWallet('WALLET')} className="flex-1 bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">
                     <PenLine className="mr-1.5 h-3.5 w-3.5" /> Connect {walletAvailable() ? walletName() : 'wallet'}
                   </Button>
-                  <Button disabled={busy || !form.label.trim() || !form.address.trim()} onClick={() => registerWallet('READ_ONLY')} variant="outline" className="flex-1 border-[#1D2E42]">
+                  <Button disabled={busy || !form.label.trim() || !form.address.trim()} onClick={() => registerWallet('READ_ONLY')} variant="outline" className="flex-1 border-border">
                     Register read-only
                   </Button>
                 </div>
                 {!extensionAvailable ? (
-                  <p className="text-[11px] text-[#F2BB62]">No Solana extension detected — connect requires Phantom (or similar) in this browser. Read-only registration works without it; balances still fetch from RPC.</p>
+                  <p className="text-[11px] text-[color:var(--relay-warning)]">No Solana extension detected — connect requires Phantom (or similar) in this browser. Read-only registration works without it; balances still fetch from RPC.</p>
                 ) : null}
               </div>
             </DialogContent>
@@ -245,18 +246,18 @@ export function WalletsView() {
       {/* Edit dialog — rename / re-categorize */}
       {editing ? (
         <Dialog open onOpenChange={(o) => { if (!o) setEditing(null) }}>
-          <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C]">
+          <DialogContent aria-describedby={undefined} className="border-border bg-card">
             <DialogHeader><DialogTitle>Edit wallet</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div>
                 <Label>Label</Label>
-                <Input value={editForm.label} onChange={(e) => setEditForm({ ...editForm, label: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+                <Input value={editForm.label} onChange={(e) => setEditForm({ ...editForm, label: e.target.value })} className="mt-1 border-border bg-sidebar" />
               </div>
               <div>
                 <Label>Kind</Label>
                 <Select value={editForm.kind} onValueChange={(v) => setEditForm({ ...editForm, kind: v })}>
-                  <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-                  <SelectContent className="border-[#1D2E42] bg-[#142436]">
+                  <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+                  <SelectContent className="border-border bg-secondary">
                     <SelectItem value="TREASURY">Treasury</SelectItem>
                     <SelectItem value="OPERATIONAL">Operational</SelectItem>
                   </SelectContent>
@@ -264,8 +265,8 @@ export function WalletsView() {
               </div>
               <p className="text-[11px] text-dim">The address and network are immutable — a wrong address should be revoked and re-registered.</p>
               <div className="flex gap-2">
-                <Button onClick={saveEdit} disabled={busy} className="flex-1 bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">Save changes</Button>
-                <Button variant="outline" onClick={() => setEditing(null)} disabled={busy} className="border-[#1D2E42]">Discard</Button>
+                <Button onClick={saveEdit} disabled={busy} className="flex-1 bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">Save changes</Button>
+                <Button variant="outline" onClick={() => setEditing(null)} disabled={busy} className="border-border">Discard</Button>
               </div>
             </div>
           </DialogContent>
@@ -275,15 +276,15 @@ export function WalletsView() {
       {/* Detail/history dialog — consumption of the single-wallet endpoint */}
       {detailId ? (
         <Dialog open onOpenChange={(o) => { if (!o) setDetailId(null) }}>
-          <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto border-[#1D2E42] bg-[#101C2C] sm:max-w-lg">
+          <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto border-border bg-card sm:max-w-lg">
             <DialogHeader><DialogTitle>Wallet history</DialogTitle></DialogHeader>
             {detailLoading || !detail ? (
               <div className="space-y-2 py-2" aria-hidden>
-                {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-8 rounded bg-[#142436] relay-shimmer" style={{ animationDelay: `${i * 70}ms` }} />)}
+                {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-8 rounded bg-secondary relay-shimmer" style={{ animationDelay: `${i * 70}ms` }} />)}
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3 text-xs">
+                <div className="rounded-lg border border-border bg-sidebar p-3 text-xs">
                   <div className="flex justify-between gap-3"><span className="text-dim">Label</span><span>{detail.label}</span></div>
                   <div className="mt-1 flex justify-between gap-3"><span className="text-dim">Address</span><span className="font-mono">{shortAddress(detail.address, 8)}</span></div>
                   <div className="mt-1 flex justify-between gap-3"><span className="text-dim">Network</span><span>{detail.network}</span></div>
@@ -292,11 +293,11 @@ export function WalletsView() {
                 <div>
                   <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">Event history (latest 20)</div>
                   {detail.history.length === 0 ? (
-                    <div className="rounded-lg border border-dashed border-[#1D2E42] px-3 py-4 text-center text-xs text-dim">No events recorded yet</div>
+                    <div className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-dim">No events recorded yet</div>
                   ) : (
                     <div className="max-h-56 space-y-1.5 overflow-y-auto">
                       {detail.history.map((e) => (
-                        <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#1D2E42]/60 bg-[#0D1622] px-3 py-2 text-xs">
+                        <div key={e.id} className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-sidebar px-3 py-2 text-xs">
                           <span className="text-secondary">{e.type.replaceAll('_', ' ')}</span>
                           <span className="shrink-0 text-[10px] text-dim">{timeAgo(e.createdAt)}</span>
                         </div>
@@ -316,12 +317,12 @@ export function WalletsView() {
             title="Ownership challenge ready"
             detail="Sign the displayed message with the wallet to complete verification. The message is NOT a transaction and authorizes nothing."
             action={
-              <Button size="sm" onClick={() => verifyOwnership(verifyMsg.walletId)} disabled={verifying} className="bg-[#39C6D8] font-medium text-[#04121A]">
+              <Button size="sm" onClick={() => verifyOwnership(verifyMsg.walletId)} disabled={verifying} className="bg-[#B47AFF] font-medium text-[#0A0612]">
                 <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> Sign challenge
               </Button>
             }
           />
-          <pre className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3 font-mono text-[11px] text-secondary">{verifyMsg.message}</pre>
+          <pre className="mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-sidebar p-3 font-mono text-[11px] text-secondary">{verifyMsg.message}</pre>
         </div>
       ) : null}
 
@@ -338,12 +339,12 @@ export function WalletsView() {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {(wallets.data?.wallets ?? []).map((w) => (
-            <div key={w.id} className={`rounded-xl border bg-[#101C2C] p-4 ${w.revokedAt ? 'border-[#1D2E42]/50 opacity-60' : 'border-[#1D2E42]'}`}>
+            <div key={w.id} className={`rounded-xl border bg-card p-4 ${w.revokedAt ? 'border-border/50 opacity-60' : 'border-border'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-semibold">{w.label}</span>
-                  <span className="rounded bg-[#142436] px-1.5 py-0.5 text-[10px] text-dim">{w.kind}</span>
-                  <span className="rounded bg-[#142436] px-1.5 py-0.5 text-[10px] text-dim">{w.network}</span>
+                  <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-dim">{w.kind}</span>
+                  <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-dim">{w.network}</span>
                 </div>
                 <StatusBadge
                   status={w.revokedAt ? 'CANCELLED' : w.ownershipStatus === 'VERIFIED' ? 'COMPLETED' : 'AWAITING_SIGNATURE'}
@@ -352,14 +353,14 @@ export function WalletsView() {
               </div>
               <div className="mt-2 font-mono text-xs text-secondary">{shortAddress(w.address, 8)}</div>
               {w.balance?.available ? (
-                <div className="mt-3 rounded-lg border border-[#16273C] bg-[#0D1622] p-3">
-                  <div className="font-mono text-sm tabular-nums text-[#39C6D8]">{formatAmount(w.balance.sol?.lamports ?? '0', 9)} SOL</div>
+                <div className="mt-3 rounded-lg border border-[color:var(--border-subtle)] bg-sidebar p-3">
+                  <div className="font-mono text-sm tabular-nums text-[color:var(--relay-lilac)]">{formatAmount(w.balance.sol?.lamports ?? '0', 9)} SOL</div>
                   {(w.balance.tokens ?? []).slice(0, 6).map((t) => (
                     <div key={t.mint} className="mt-1 font-mono text-xs tabular-nums text-secondary">{formatAmount(t.amount, t.decimals ?? 6)} · {shortAddress(t.mint, 3)}</div>
                   ))}
                 </div>
               ) : w.balance && !w.balance.available ? (
-                <div className="mt-3 rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3 text-xs text-[#F2BB62]">RPC unreachable — balance unavailable (never fabricated)</div>
+                <div className="mt-3 rounded-lg border border-[#F2BB62]/30 bg-[#F2BB62]/5 p-3 text-xs text-[color:var(--relay-warning)]">RPC unreachable — balance unavailable (never fabricated)</div>
               ) : (
                 <div className="mt-3 text-xs text-dim">No balance observed — refresh to query Solana RPC</div>
               )}
@@ -377,7 +378,7 @@ export function WalletsView() {
                     <History className="h-3 w-3" />
                   </Button>
                   {!w.revokedAt && w.ownershipStatus !== 'VERIFIED' ? (
-                    <Button size="sm" variant="outline" className="h-9 border-[#1D2E42] px-3 text-xs" onClick={() => verifyOwnership(w.id)} disabled={verifying}>
+                    <Button size="sm" variant="outline" className="h-9 border-border px-3 text-xs" onClick={() => verifyOwnership(w.id)} disabled={verifying}>
                       <ShieldCheck className="mr-1 h-3 w-3" /> Verify
                     </Button>
                   ) : null}
@@ -385,7 +386,7 @@ export function WalletsView() {
                     <RefreshCw className="mr-1 h-3 w-3" /> Balance
                   </Button>
                   {!w.revokedAt ? (
-                    <Button size="sm" variant="ghost" aria-label="Remove wallet" className="h-9 w-9 justify-center text-xs text-[#F27683]" onClick={() => revoke(w.id)}>
+                    <Button size="sm" variant="ghost" aria-label="Remove wallet" className="h-9 w-9 justify-center text-xs text-[color:var(--relay-danger)]" onClick={() => revoke(w.id)}>
                       <Trash2 className="h-3 w-3" />
                     </Button>
                   ) : null}

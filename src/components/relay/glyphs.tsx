@@ -30,7 +30,7 @@ const base = (size: number, className?: string) => ({
   'aria-hidden': true,
 })
 
-const ACCENT = '#39C6D8'
+const ACCENT = '#B47AFF'
 
 /**
  * Brand mark v2 "Relay Conduit" — a hexagonal vault gate threaded by the
@@ -42,13 +42,20 @@ const ACCENT = '#39C6D8'
 export function LogoGlyph({ size = 24, className }: GlyphProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={cn('shrink-0', className)} aria-hidden>
-      <path d="M32 7 L53.65 19.5 L53.65 44.5 L32 57 L10.35 44.5 L10.35 19.5 Z" fill="rgba(20,41,63,0.92)" stroke="rgba(20,41,63,0.92)" strokeWidth="7" strokeLinejoin="round" />
-      <path d="M32 8.6 L52.15 20.3 L52.15 43.7 L32 55.4 L11.85 43.7 L11.85 20.3 Z" stroke={ACCENT} strokeOpacity="0.45" strokeWidth="1.4" strokeLinejoin="round" />
-      <path d="M17.5 44.5 C 25 44.5, 25.5 32, 32 32 C 38.5 32, 39 19.5, 46.5 19.5" stroke={ACCENT} strokeOpacity="0.72" strokeWidth="4.6" strokeLinecap="round" />
+      <defs>
+        <linearGradient id="relay-conduit-rail" x1="10" y1="48" x2="52" y2="16" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#B47AFF" />
+          <stop offset="0.55" stopColor="#B47AFF" />
+          <stop offset="1" stopColor="#14F195" />
+        </linearGradient>
+      </defs>
+      <path d="M32 7 L53.65 19.5 L53.65 44.5 L32 57 L10.35 44.5 L10.35 19.5 Z" fill="rgba(23,18,48,0.92)" stroke="rgba(23,18,48,0.92)" strokeWidth="7" strokeLinejoin="round" />
+      <path d="M32 8.6 L52.15 20.3 L52.15 43.7 L32 55.4 L11.85 43.7 L11.85 20.3 Z" stroke={ACCENT} strokeOpacity="0.5" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M17.5 44.5 C 25 44.5, 25.5 32, 32 32 C 38.5 32, 39 19.5, 46.5 19.5" stroke="url(#relay-conduit-rail)" strokeOpacity="0.92" strokeWidth="4.6" strokeLinecap="round" />
       <circle cx="17.5" cy="44.5" r="3.1" fill="#8AA2F0" />
       <rect x="28.2" y="28.2" width="7.6" height="7.6" rx="1.8" transform="rotate(45 32 32)" fill={ACCENT} />
-      <rect x="30.4" y="30.4" width="3.2" height="3.2" rx="0.8" transform="rotate(45 32 32)" fill="#04121A" />
-      <circle cx="46.5" cy="19.5" r="3.1" fill="#2ED3A6" />
+      <rect x="30.4" y="30.4" width="3.2" height="3.2" rx="0.8" transform="rotate(45 32 32)" fill="#070B14" />
+      <circle cx="46.5" cy="19.5" r="3.1" fill="#14F195" />
     </svg>
   )
 }

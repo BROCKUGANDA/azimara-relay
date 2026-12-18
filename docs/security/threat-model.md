@@ -30,7 +30,7 @@
 
 ## Disclosed risks (not silently accepted)
 
-1. **Provider smart-contract risk** — routing depends on execution-rail provider programs. Published provider security documentation has advised caution until audit reports are available. Mainnet support is gated on current audits, program deployment information, vulnerability disclosure and recovery documentation. RELAY never claims a third-party protocol is audited when it is not.
-2. **Per-instance rate limiting** — the in-process limiter must be replaced with a shared store (Redis) for horizontal scale-out.
-3. **Single-instance queue** — the durable DB queue leases within one process; multi-instance deployment needs the Redis-backed swap documented in the operations runbook.
+1. **Provider smart-contract risk** — routing depends on execution-rail provider programs. As of 2026-11-24 the provider's own Security Model states that audits are *planned* and that no report is published; see `docs/security/provider-review.md` for sources, program IDs, independent findings and the go/no-go gate. Mainnet provider-routed payments stay behind `PROVIDER_SETUP_REQUIRED` until audits are published and reviewed or written risk acceptance with a value cap is recorded. RELAY never claims a third-party protocol is audited when it is not.
+2. **Per-instance rate limiting without Redis** — set `REDIS_URL` for a shared atomic sliding window; otherwise counters are local to each process.
+3. **Queue scaling** — the durable DB queue claims jobs with a conditional update and heartbeats leases, so multiple instances can run it. The remaining constraint is database throughput, not a Redis dependency.
 4. **Routing transparency** — routing does not guarantee anonymity; onchain traceability remains. The interface makes no sanctions-clearance or compliance claims; jurisdictional controls are the customer's responsibility.

@@ -1,4 +1,5 @@
 'use client'
+import { notifyError } from '@/lib/client/notify'
 
 import { useEffect, useRef, useState } from 'react'
 import { useApi, api } from '@/lib/client/hooks'
@@ -81,7 +82,7 @@ export function RecipientsView() {
       setForm(EMPTY_FORM)
       recipients.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Save failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -94,7 +95,7 @@ export function RecipientsView() {
       toast.success('Recipient archived')
       recipients.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed')
+      notifyError(err)
     }
   }
 
@@ -105,7 +106,7 @@ export function RecipientsView() {
       toast.success('Recipient restored to active')
       recipients.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Restore failed')
+      notifyError(err)
     }
   }
 
@@ -118,7 +119,7 @@ export function RecipientsView() {
       const d = await api<{ recipient: RecipientRow & { groupId: string | null }; changeHistory: { id: string; field: string; oldValue: string | null; newValue: string | null; invalidatesApproval: boolean; createdAt: string }[]; recentPayments: { id: string; reference: string; status: string; amountBaseUnits: string; mint: string; createdAt: string }[] }>(`/api/recipients/${r.id}`)
       setDetail(d)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not load history')
+      notifyError(err)
       setDetailOpen(false)
     } finally {
       setDetailLoading(false)
@@ -133,7 +134,7 @@ export function RecipientsView() {
       toast.success(`Imported ${res.created}, skipped ${res.skipped}, failed ${res.failed}`)
       recipients.refetch()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Import failed')
+      notifyError(err)
     } finally {
       setBusy(false)
     }
@@ -147,13 +148,13 @@ export function RecipientsView() {
         breadcrumb={['Relay', 'Recipients']}
         actions={
           <>
-            <Button variant="outline" className="border-[#1D2E42] text-xs" onClick={() => setImportOpen(true)}><Upload className="mr-1.5 h-3.5 w-3.5" /> Import CSV</Button>
-            <a href="/api/recipients/export" download className="inline-flex h-9 items-center rounded-md border border-[#1D2E42] px-3 text-xs text-secondary hover:bg-[#142436]"><Download className="mr-1.5 h-3.5 w-3.5" /> Export</a>
+            <Button variant="outline" className="border-border text-xs" onClick={() => setImportOpen(true)}><Upload className="mr-1.5 h-3.5 w-3.5" /> Import CSV</Button>
+            <a href="/api/recipients/export" download className="inline-flex h-9 items-center rounded-md border border-border px-3 text-xs text-secondary hover:bg-secondary"><Download className="mr-1.5 h-3.5 w-3.5" /> Export</a>
             <Dialog open={addOpen} onOpenChange={(o) => { setAddOpen(o); if (!o) setForm(EMPTY_FORM) }}>
               <DialogTrigger asChild>
-                <Button className="bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90"><Users className="mr-1.5 h-4 w-4" /> Add recipient</Button>
+                <Button className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"><Users className="mr-1.5 h-4 w-4" /> Add recipient</Button>
               </DialogTrigger>
-              <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C]">
+              <DialogContent aria-describedby={undefined} className="border-border bg-card">
                 <DialogHeader><DialogTitle>Add recipient</DialogTitle></DialogHeader>
                 <RecipientForm form={form} setForm={setForm} busy={busy} onSave={save} saveLabel="Add recipient" />
               </DialogContent>
@@ -163,10 +164,10 @@ export function RecipientsView() {
       />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Input placeholder="Search name, address, reference…" value={q} onChange={(e) => setQ(e.target.value)} className="w-full border-[#1D2E42] bg-[#0D1622] sm:w-64" />
+        <Input placeholder="Search name, address, reference…" value={q} onChange={(e) => setQ(e.target.value)} className="w-full border-border bg-sidebar sm:w-64" />
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-40 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-          <SelectContent className="border-[#1D2E42] bg-[#142436]">
+          <SelectTrigger className="w-40 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+          <SelectContent className="border-border bg-secondary">
             <SelectItem value="ACTIVE">Active</SelectItem>
             <SelectItem value="DISABLED">Disabled</SelectItem>
             <SelectItem value="ARCHIVED">Archived</SelectItem>
@@ -186,7 +187,7 @@ export function RecipientsView() {
             icon={<Users className="h-8 w-8" />}
             title="No recipients yet"
             description="Add recipients manually or import a CSV. Every address is validated and checked for duplicates."
-            action={<Button size="sm" onClick={() => setAddOpen(true)} className="bg-[#39C6D8] font-medium text-[#04121A]">Add first recipient</Button>}
+            action={<Button size="sm" onClick={() => setAddOpen(true)} className="bg-[#B47AFF] font-medium text-[#0A0612]">Add first recipient</Button>}
           />
         }
         columns={[
@@ -204,11 +205,11 @@ export function RecipientsView() {
             <div className="flex justify-end gap-1">
               <Button size="sm" variant="ghost" aria-label="Change history" className="h-9 w-9 justify-center text-xs text-dim" title="Change history & recent payments" onClick={() => openDetail(r)}><History className="h-3 w-3" /></Button>
               {r.status === 'ARCHIVED' ? (
-                <Button size="sm" variant="ghost" aria-label="Restore recipient" className="h-9 w-9 justify-center text-xs text-[#2ED3A6]" title="Restore to active" onClick={() => restore(r)}><ArchiveRestore className="h-3 w-3" /></Button>
+                <Button size="sm" variant="ghost" aria-label="Restore recipient" className="h-9 w-9 justify-center text-xs text-[color:var(--relay-success)]" title="Restore to active" onClick={() => restore(r)}><ArchiveRestore className="h-3 w-3" /></Button>
               ) : (
                 <>
                   <Button size="sm" variant="ghost" aria-label="Edit recipient" className="h-9 w-9 justify-center text-xs text-dim" title="Edit recipient" onClick={() => openEdit(r)}><Pencil className="h-3 w-3" /></Button>
-                  <Button size="sm" variant="ghost" aria-label="Archive recipient" className="h-9 w-9 justify-center text-xs text-[#F27683]" title="Archive recipient" onClick={() => archive(r)}><Archive className="h-3 w-3" /></Button>
+                  <Button size="sm" variant="ghost" aria-label="Archive recipient" className="h-9 w-9 justify-center text-xs text-[color:var(--relay-danger)]" title="Archive recipient" onClick={() => archive(r)}><Archive className="h-3 w-3" /></Button>
                 </>
               )}
             </div>
@@ -218,37 +219,37 @@ export function RecipientsView() {
 
       {/* Edit dialog */}
       <Dialog open={!!editRecipient} onOpenChange={(o) => { if (!o) setEditRecipient(null) }}>
-        <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C]">
+        <DialogContent aria-describedby={undefined} className="border-border bg-card">
           <DialogHeader><DialogTitle>Edit recipient</DialogTitle></DialogHeader>
           <RecipientForm form={form} setForm={setForm} busy={busy} onSave={save} saveLabel="Save changes" editMode />
-          <p className="text-[11px] text-[#F2BB62]">Changing a recipient&apos;s address invalidates pending approvals and forces a new review — recorded in the change history.</p>
+          <p className="text-[11px] text-[color:var(--relay-warning)]">Changing a recipient&apos;s address invalidates pending approvals and forces a new review — recorded in the change history.</p>
         </DialogContent>
       </Dialog>
 
       {/* Change-history drawer */}
       <Dialog open={detailOpen} onOpenChange={(o) => { if (!o) setDetailOpen(false) }}>
-        <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto border-[#1D2E42] bg-[#101C2C] sm:max-w-lg">
+        <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto border-border bg-card sm:max-w-lg">
           <DialogHeader><DialogTitle>Recipient history{detail ? ` — ${detail.recipient.name}` : ''}</DialogTitle></DialogHeader>
           {detailLoading || !detail ? (
             <div className="space-y-2 py-2" aria-hidden>
-              {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-8 rounded bg-[#142436] relay-shimmer" style={{ animationDelay: `${i * 70}ms` }} />)}
+              {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-8 rounded bg-secondary relay-shimmer" style={{ animationDelay: `${i * 70}ms` }} />)}
             </div>
           ) : (
             <div className="space-y-4">
               <div>
                 <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">Change history (latest 20)</div>
                 {detail.changeHistory.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-[#1D2E42] px-3 py-4 text-center text-xs text-dim">No changes recorded yet</div>
+                  <div className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-dim">No changes recorded yet</div>
                 ) : (
                   <div className="max-h-48 space-y-1.5 overflow-y-auto">
                     {detail.changeHistory.map((c) => (
-                      <div key={c.id} className="rounded-lg border border-[#1D2E42]/60 bg-[#0D1622] px-3 py-2 text-xs">
+                      <div key={c.id} className="rounded-lg border border-border/60 bg-sidebar px-3 py-2 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-secondary">{c.field}</span>
                           <span className="shrink-0 text-[10px] text-dim">{timeAgo(c.createdAt)}</span>
                         </div>
                         <div className="mt-0.5 font-mono text-[10px] text-dim">{c.oldValue ? `${shortAddress(c.oldValue, 4)} → ` : ''}{c.newValue ? shortAddress(c.newValue, 4) : '—'}</div>
-                        {c.invalidatesApproval ? <div className="mt-0.5 text-[10px] text-[#F2BB62]">Invalidated pending approvals</div> : null}
+                        {c.invalidatesApproval ? <div className="mt-0.5 text-[10px] text-[color:var(--relay-warning)]">Invalidated pending approvals</div> : null}
                       </div>
                     ))}
                   </div>
@@ -257,12 +258,12 @@ export function RecipientsView() {
               <div>
                 <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-dim">Recent payments (latest 10)</div>
                 {detail.recentPayments.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-[#1D2E42] px-3 py-4 text-center text-xs text-dim">No payments yet</div>
+                  <div className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-dim">No payments yet</div>
                 ) : (
                   <div className="max-h-44 space-y-1.5 overflow-y-auto">
                     {detail.recentPayments.map((p) => (
-                      <button key={p.id} className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#1D2E42]/60 bg-[#0D1622] px-3 py-2 text-left text-xs hover:bg-[#142436]" onClick={() => { setDetailOpen(false); navigate(`/app/payments/${p.id}`) }}>
-                        <span className="font-mono text-[#39C6D8]">{p.reference}</span>
+                      <button key={p.id} className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/60 bg-sidebar px-3 py-2 text-left text-xs hover:bg-secondary" onClick={() => { setDetailOpen(false); navigate(`/app/payments/${p.id}`) }}>
+                        <span className="font-mono text-[color:var(--relay-lilac)]">{p.reference}</span>
                         <span className="flex items-center gap-2"><StatusBadge status={p.status} /><span className="text-[10px] text-dim">{timeAgo(p.createdAt)}</span></span>
                       </button>
                     ))}
@@ -276,9 +277,9 @@ export function RecipientsView() {
 
       {/* Import dialog */}
       <Dialog open={importOpen} onOpenChange={(o) => { setImportOpen(o); if (!o) setImportResult(null) }}>
-        <DialogContent aria-describedby={undefined} className="border-[#1D2E42] bg-[#101C2C] sm:max-w-2xl">
+        <DialogContent aria-describedby={undefined} className="border-border bg-card sm:max-w-2xl">
           <DialogHeader><DialogTitle>Import recipients from CSV</DialogTitle></DialogHeader>
-          <p className="text-xs text-dim">Columns: <code className="font-mono text-[#39C6D8]">name</code>, <code className="font-mono text-[#39C6D8]">address</code>, optional <code className="font-mono">category, reference, notes</code>. Duplicates are skipped with reasons.</p>
+          <p className="text-xs text-dim">Columns: <code className="font-mono text-[color:var(--relay-lilac)]">name</code>, <code className="font-mono text-[color:var(--relay-lilac)]">address</code>, optional <code className="font-mono">category, reference, notes</code>. Duplicates are skipped with reasons.</p>
           <input
             ref={fileRef}
             type="file"
@@ -295,11 +296,11 @@ export function RecipientsView() {
             }}
           />
           <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 border-[#1D2E42]" onClick={() => fileRef.current?.click()} disabled={busy}><Upload className="mr-1.5 h-3.5 w-3.5" /> Choose file</Button>
+            <Button variant="outline" className="flex-1 border-border" onClick={() => fileRef.current?.click()} disabled={busy}><Upload className="mr-1.5 h-3.5 w-3.5" /> Choose file</Button>
           </div>
           {importResult ? (
-            <div className="max-h-64 overflow-y-auto rounded-lg border border-[#1D2E42] bg-[#0D1622] p-3">
-              <div className="mb-2 text-xs"><span className="text-[#2ED3A6]">{importResult.created} created</span> · <span className="text-[#F2BB62]">{importResult.skipped} skipped</span> · <span className="text-[#F27683]">{importResult.failed} failed</span></div>
+            <div className="max-h-64 overflow-y-auto rounded-lg border border-border bg-sidebar p-3">
+              <div className="mb-2 text-xs"><span className="text-[color:var(--relay-success)]">{importResult.created} created</span> · <span className="text-[color:var(--relay-warning)]">{importResult.skipped} skipped</span> · <span className="text-[color:var(--relay-danger)]">{importResult.failed} failed</span></div>
               {importResult.results.filter((r) => r.status !== 'CREATED').slice(0, 20).map((r, i) => (
                 <div key={i} className="text-[11px] text-dim">Row {r.row}: {r.name} — {r.status.replace('_', ' ')}{r.error ? ` (${r.error})` : ''}</div>
               ))}
@@ -323,18 +324,18 @@ function RecipientForm({ form, setForm, busy, onSave, saveLabel, editMode }: {
     <div className="space-y-3">
       <div>
         <Label>Legal or display name</Label>
-        <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" placeholder="Contributor name / company" />
+        <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 border-border bg-sidebar" placeholder="Contributor name / company" />
       </div>
       <div>
         <Label>Solana wallet address</Label>
-        <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={`mt-1 border-[#1D2E42] bg-[#0D1622] font-mono text-xs ${editMode ? 'border-[#F2BB62]/40' : ''}`} placeholder="Base58 public key" />
+        <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={`mt-1 border-border bg-sidebar font-mono text-xs ${editMode ? 'border-[#F2BB62]/40' : ''}`} placeholder="Base58 public key" />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>Category</Label>
           <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
-            <SelectTrigger className="mt-1 border-[#1D2E42] bg-[#0D1622]"><SelectValue /></SelectTrigger>
-            <SelectContent className="border-[#1D2E42] bg-[#142436]">
+            <SelectTrigger className="mt-1 border-border bg-sidebar"><SelectValue /></SelectTrigger>
+            <SelectContent className="border-border bg-secondary">
               {['CONTRACTOR', 'VENDOR', 'CONTRIBUTOR', 'AFFILIATE', 'ROYALTIES', 'OTHER'].map((c) => (
                 <SelectItem key={c} value={c}>{c}</SelectItem>
               ))}
@@ -343,14 +344,14 @@ function RecipientForm({ form, setForm, busy, onSave, saveLabel, editMode }: {
         </div>
         <div>
           <Label>Reference (optional)</Label>
-          <Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} className="mt-1 border-[#1D2E42] bg-[#0D1622]" placeholder="PO / contract #" />
+          <Input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} className="mt-1 border-border bg-sidebar" placeholder="PO / contract #" />
         </div>
       </div>
       <div>
         <Label>Internal notes</Label>
-        <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="mt-1 border-[#1D2E42] bg-[#0D1622]" />
+        <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} className="mt-1 border-border bg-sidebar" />
       </div>
-      <Button onClick={onSave} disabled={busy || !form.name.trim() || !form.address.trim()} className="w-full bg-[#39C6D8] font-medium text-[#04121A] hover:bg-[#39C6D8]/90">{saveLabel}</Button>
+      <Button onClick={onSave} disabled={busy || !form.name.trim() || !form.address.trim()} className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90">{saveLabel}</Button>
     </div>
   )
 }

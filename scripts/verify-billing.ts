@@ -11,7 +11,7 @@ import { formatBaseUnits, parseAmountToBaseUnits } from '../src/lib/money'
 
 const RPC = 'https://api.mainnet-beta.solana.com'
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
-const APP = 'http://localhost:3000'
+const APP = process.env.RELAY_BASE_URL || 'http://localhost:3000'
 
 let failed = 0
 const log = (ok: boolean, name: string, detail = '') => {

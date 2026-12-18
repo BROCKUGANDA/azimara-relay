@@ -4,33 +4,33 @@
 <meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1200px; height: 630px; background: #0A1220; font-family: 'Geist', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  html, body { width: 1200px; height: 630px; background: #070B14; font-family: 'Geist', 'Segoe UI', system-ui, -apple-system, sans-serif; }
   .stage { position: relative; width: 1200px; height: 630px; overflow: hidden; }
   .grid {
     position: absolute; inset: 0;
     background-image:
-      linear-gradient(to right, rgba(57,198,216,0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(57,198,216,0.05) 1px, transparent 1px);
+      linear-gradient(to right, rgba(180,122,255,0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(20,241,149,0.035) 1px, transparent 1px);
     background-size: 44px 44px;
   }
   .radial {
     position: absolute; inset: 0;
     background:
-      radial-gradient(60% 55% at 50% 0%, rgba(57,198,216,0.14) 0%, transparent 70%),
-      radial-gradient(40% 40% at 82% 25%, rgba(138,162,240,0.10) 0%, transparent 70%);
+      radial-gradient(60% 55% at 50% 0%, rgba(180,122,255,0.16) 0%, transparent 70%),
+      radial-gradient(40% 40% at 82% 25%, rgba(20,241,149,0.10) 0%, transparent 70%);
   }
   .content { position: relative; padding: 72px 84px; height: 100%; display: flex; flex-direction: column; }
   .brandrow { display: flex; align-items: center; gap: 14px; }
   .badge { width: 46px; height: 46px; }
-  .wordmark { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: #E8F1F7; }
-  .wordmark .relay { color: #39C6D8; }
-  h1 { margin-top: 84px; font-size: 64px; line-height: 1.12; font-weight: 600; letter-spacing: -0.025em; color: #E8F1F7; max-width: 1000px; }
-  h1 .accent { color: #39C6D8; }
-  .sub { margin-top: 26px; font-size: 24px; line-height: 1.5; color: #8FA5BC; max-width: 880px; }
+  .wordmark { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: #EAF2F6; }
+  .wordmark .relay { color: #B47AFF; }
+  h1 { margin-top: 84px; font-size: 64px; line-height: 1.12; font-weight: 600; letter-spacing: -0.025em; color: #EAF2F6; max-width: 1000px; }
+  h1 .accent { color: #B47AFF; }
+  .sub { margin-top: 26px; font-size: 24px; line-height: 1.5; color: #9FB2C6; max-width: 880px; }
   .chips { margin-top: auto; display: flex; gap: 12px; align-items: center; }
-  .chip { border: 1px solid #26374C; background: rgba(20,33,53,0.6); color: #8FA5BC; border-radius: 999px; padding: 10px 20px; font-size: 17px; font-weight: 500; }
-  .chip.teal { border-color: rgba(57,198,216,0.4); background: rgba(57,198,216,0.10); color: #39C6D8; }
-  .geo { margin-left: auto; color: #64798F; font-size: 17px; }
+  .chip { border: 1px solid #223049; background: rgba(21,32,52,0.6); color: #9FB2C6; border-radius: 999px; padding: 10px 20px; font-size: 17px; font-weight: 500; }
+  .chip.teal { border-color: rgba(180,122,255,0.45); background: rgba(180,122,255,0.12); color: #B47AFF; }
+  .geo { margin-left: auto; color: #7C90A8; font-size: 17px; }
 </style>
 </head>
 <body>
@@ -39,21 +39,26 @@
   <div class="radial"></div>
   <div class="content">
     <div class="brandrow">
-      <!-- Relay Conduit mark v2 (matches /public/logo.svg) -->
+      <!-- Relay Conduit mark v3 (matches /public/logo.svg) -->
       <svg class="badge" viewBox="0 0 64 64" fill="none">
         <defs>
           <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#15293F"/>
-            <stop offset="1" stop-color="#0A1220"/>
+            <stop offset="0" stop-color="#1A1233"/>
+            <stop offset="1" stop-color="#070B14"/>
+          </linearGradient>
+          <linearGradient id="rail" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#B47AFF"/>
+            <stop offset="0.55" stop-color="#39C6D8"/>
+            <stop offset="1" stop-color="#14F195"/>
           </linearGradient>
         </defs>
         <path d="M32 7 L53.65 19.5 L53.65 44.5 L32 57 L10.35 44.5 L10.35 19.5 Z" fill="url(#plate)" stroke="url(#plate)" stroke-width="7" stroke-linejoin="round"/>
-        <path d="M32 8.6 L52.15 20.3 L52.15 43.7 L32 55.4 L11.85 43.7 L11.85 20.3 Z" stroke="#39C6D8" stroke-opacity="0.45" stroke-width="1.4" stroke-linejoin="round"/>
-        <path d="M17.5 44.5 C 25 44.5, 25.5 32, 32 32 C 38.5 32, 39 19.5, 46.5 19.5" stroke="#39C6D8" stroke-opacity="0.8" stroke-width="4.6" stroke-linecap="round"/>
+        <path d="M32 8.6 L52.15 20.3 L52.15 43.7 L32 55.4 L11.85 43.7 L11.85 20.3 Z" stroke="#B47AFF" stroke-opacity="0.5" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M17.5 44.5 C 25 44.5, 25.5 32, 32 32 C 38.5 32, 39 19.5, 46.5 19.5" stroke="url(#rail)" stroke-opacity="0.92" stroke-width="4.6" stroke-linecap="round"/>
         <circle cx="17.5" cy="44.5" r="3.1" fill="#8AA2F0"/>
-        <rect x="28.2" y="28.2" width="7.6" height="7.6" rx="1.8" transform="rotate(45 32 32)" fill="#39C6D8"/>
-        <rect x="30.4" y="30.4" width="3.2" height="3.2" rx="0.8" transform="rotate(45 32 32)" fill="#04121A"/>
-        <circle cx="46.5" cy="19.5" r="3.1" fill="#2ED3A6"/>
+        <rect x="28.2" y="28.2" width="7.6" height="7.6" rx="1.8" transform="rotate(45 32 32)" fill="#B47AFF"/>
+        <rect x="30.4" y="30.4" width="3.2" height="3.2" rx="0.8" transform="rotate(45 32 32)" fill="#070B14"/>
+        <circle cx="46.5" cy="19.5" r="3.1" fill="#14F195"/>
       </svg>
       <span class="wordmark">AZIMARA <span class="relay">RELAY</span></span>
     </div>

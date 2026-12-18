@@ -6,7 +6,9 @@ import { registerProcessor, enqueue } from '@/lib/jobs'
 import { syncTransfer } from '@/lib/payments'
 import { formatBaseUnits } from '@/lib/money'
 import { audit, notify } from '@/lib/audit'
-import { MultiHopperClient, providerConfigFromRow, SetupRequiredError } from '@/lib/multihopper'
+import { providerConfigFromRow, SetupRequiredError } from '@/lib/multihopper'
+import { createExecutionRail } from '@/lib/rails'
+import { deliverNotification } from '@/lib/notifications'
 import { sweepTreasuryDeposits } from '@/lib/billing'
 
 registerProcessor('BILLING_SWEEP', async () => {
@@ -157,10 +159,14 @@ registerProcessor('WEBHOOK_REPLAY_SWEEP', async () => {
 })
 
 registerProcessor('NOTIFICATION_DELIVER', async (payload) => {
-  // Delivery channels: in-app (already persisted). Email delivery requires an
-  // SMTP provider that is not configured in this environment — recorded as
-  // EMAIL_NOT_CONFIGURED rather than simulated.
-  await audit({ orgId: (payload.orgId as string) ?? null, actorType: 'SYSTEM', action: 'NOTIFICATION_EMAIL_NOT_CONFIGURED', resourceType: 'Notification', resourceId: String(payload.notificationId ?? '') })
+  // Runs every registered channel (in-app, email, webhook). Failures are
+  // audited per notification; the job itself stays successful so it never
+  // retries forever on an unreachable mail server.
+  const results = await deliverNotification(String(payload.notificationId ?? ''))
+  const failed = results.filter((r) => r.status === 'FAILED')
+  if (failed.length > 0) {
+    await audit({ orgId: (payload.orgId as string) ?? null, actorType: 'SYSTEM', action: 'NOTIFICATION_DELIVERY_FAILED', resourceType: 'Notification', resourceId: String(payload.notificationId ?? ''), data: { results } })
+  }
 })
 
 function formatAmount(base: string, decimals: number): string {
@@ -197,7 +203,7 @@ export async function probeProvider(orgId: string): Promise<{ ok: boolean; detai
   if (!integration?.apiKeyCipher) {
     return { ok: false, detail: 'No execution-rail API key configured for this organization.', environment: integration?.environment ?? 'DEVNET' }
   }
-  const client = new MultiHopperClient(providerConfigFromRow(integration))
+  const client = createExecutionRail(integration.provider, providerConfigFromRow(integration))
   try {
     // Connectivity probe: an estimate call with a 1-unit amount never creates
     // financial obligations — it validates reachability, auth and schema.

@@ -1,7 +1,7 @@
 // Verification: custom states (boot splash, skeletons, view boundary wrapper,
 // funding panel calculator, error states) across desktop + mobile.
 const { chromium } = require('playwright')
-const BASE = 'http://localhost:3000'
+const BASE = process.env.RELAY_BASE_URL || 'http://localhost:3000'
 const results = []
 function check(name, ok, extra = '') {
   results.push({ name, ok, extra })

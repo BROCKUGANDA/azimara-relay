@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { enqueue } from '@/lib/jobs'
 
 export type AuditInput = {
   orgId?: string | null
@@ -34,7 +35,10 @@ export async function audit(input: AuditInput): Promise<void> {
 
 export async function notify(orgId: string, n: { type: string; title: string; body?: string; link?: string; userId?: string }) {
   try {
-    await db.notification.create({ data: { orgId, type: n.type, title: n.title, body: n.body ?? null, link: n.link ?? null, userId: n.userId ?? null } })
+    const notification = await db.notification.create({ data: { orgId, type: n.type, title: n.title, body: n.body ?? null, link: n.link ?? null, userId: n.userId ?? null } })
+    // The in-app row is persisted; email/webhook fan-out happens through the
+    // NOTIFICATION_DELIVER consumer so the request path stays fast.
+    await enqueue('NOTIFICATION_DELIVER', { notificationId: notification.id, orgId }, { orgId, dedupeKey: `notification:${notification.id}` }).catch(() => undefined)
   } catch (err) {
     console.error(JSON.stringify({ level: 'error', msg: 'notification_write_failed', err: String(err) }))
   }

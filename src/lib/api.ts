@@ -89,7 +89,7 @@ export function route(handler: (ctx: RouteContext) => Promise<Response>, options
       const ip = clientIp(request)
       if (options.rate) {
         const path = new URL(request.url).pathname
-        const rl = rateLimit(`${ip}:${path}`, options.rate.max, options.rate.windowMs)
+        const rl = await rateLimit(`${ip}:${path}`, options.rate.max, options.rate.windowMs)
         if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many requests. Try again shortly.', 429, { retryAfterSec: rl.retryAfterSec })
       }
       const auth = await getAuth(request)
@@ -114,7 +114,7 @@ export function authRoute(handler: (ctx: AuthRouteContext) => Promise<Response>,
       const ip = clientIp(request)
       if (options.rate) {
         const path = new URL(request.url).pathname
-        const rl = rateLimit(`${ip}:${path}`, options.rate.max, options.rate.windowMs)
+        const rl = await rateLimit(`${ip}:${path}`, options.rate.max, options.rate.windowMs)
         if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'Too many requests. Try again shortly.', 429, { retryAfterSec: rl.retryAfterSec })
       }
       const auth = await getAuth(request)
@@ -182,7 +182,7 @@ export function apiRoute(requiredScope: string, handler: (request: Request, ctx:
     let ctx: ApiKeyContext | null = null
     try {
       const ip = clientIp(request)
-      const rl = rateLimit(`apikey:${ip}:${new URL(request.url).pathname}`, 120, 60_000)
+      const rl = await rateLimit(`apikey:${ip}:${new URL(request.url).pathname}`, 120, 60_000)
       if (!rl.allowed) throw new ApiError('RATE_LIMITED', 'API rate limit exceeded', 429)
       ctx = await authenticateApiKey(request, requiredScope)
       const res = await handler(request, ctx)

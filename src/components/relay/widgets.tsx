@@ -28,7 +28,7 @@ import {
 
 export function Sparkline({
   data,
-  color = '#39C6D8',
+  color = '#B47AFF',
   width = 120,
   height = 36,
   area = true,
@@ -112,8 +112,8 @@ export function RadialGauge({
   max = 100,
   size = 92,
   stroke = 7,
-  color = '#39C6D8',
-  trackColor = '#1A2C44',
+  color = '#B47AFF',
+  trackColor = '#1B2740',
   children,
   className,
   label,
@@ -180,7 +180,7 @@ export function RadialGauge({
 
 export function MiniBars({
   data,
-  color = '#F17FA8',
+  color = '#39C6D8',
   height = 40,
   className,
   label,
@@ -224,7 +224,7 @@ export function RingStat({
   label,
   value,
   max = 100,
-  color = '#39C6D8',
+  color = '#B47AFF',
   sub,
   className,
 }: {
@@ -257,7 +257,7 @@ export function DeltaBadge({ delta, suffix = '%', className }: { delta: number; 
     <span
       className={cn(
         'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
-        up ? 'bg-[#2ED3A6]/10 text-[#2ED3A6]' : 'bg-[#F27683]/10 text-[#F27683]',
+        up ? 'bg-[#14F195]/10 text-[color:var(--relay-success)]' : 'bg-[#FF6B7D]/10 text-[color:var(--relay-danger)]',
         className,
       )}
     >
@@ -309,16 +309,16 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden border-[#1D2E42] bg-[#0D1622]/95 p-0 shadow-[0_24px_80px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:max-w-xl" aria-describedby={undefined}>
+      <DialogContent className="overflow-hidden border-border bg-sidebar/95 p-0 shadow-[0_24px_80px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:max-w-xl" aria-describedby={undefined}>
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <CommandPrimitive className="text-foreground" loop>
-          <div className="flex items-center gap-2.5 border-b border-[#16273C] px-4">
+          <div className="flex items-center gap-2.5 border-b border-[color:var(--border-subtle)] px-4">
             <GlyphSearch size={15} className="text-dim" />
             <CommandInput
               placeholder="Search views and actions…"
               className="h-11 w-full border-0 bg-transparent text-sm outline-none placeholder:text-dim focus:ring-0"
             />
-            <kbd className="rounded border border-[#1D2E42] bg-[#142436] px-1.5 py-0.5 font-mono text-[10px] text-dim">ESC</kbd>
+            <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-dim">ESC</kbd>
           </div>
           <CommandList className="max-h-[50vh] py-2">
             <CommandEmpty className="px-4 py-6 text-center text-xs text-dim">No matching command</CommandEmpty>
@@ -368,7 +368,7 @@ function PaletteItem({ glyph, label, keywords, onRun, show = true }: { glyph?: R
     <CommandItem
       onSelect={onRun}
       keywords={keywords?.split(' ')}
-      className="mx-2 flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-secondary transition-colors data-[selected=true]:bg-[#142436] data-[selected=true]:text-[#39C6D8]"
+      className="mx-2 flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-secondary transition-colors data-[selected=true]:bg-secondary data-[selected=true]:text-[color:var(--relay-lilac)]"
     >
       <span className="text-dim">{glyph}</span>
       {label}
