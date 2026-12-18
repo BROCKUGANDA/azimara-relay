@@ -304,6 +304,7 @@ export type SerializedInvoice = {
   provider: string
   providerReference: string | null
   checkoutUrl: string | null
+  accessCode: string | null
   payUri: string
   explorerTreasury: string
   confirmedSignature: string | null
@@ -344,6 +345,7 @@ export function serializeInvoice(row: InvoiceRow): SerializedInvoice {
       provider,
       providerReference: row.providerReference ?? null,
       checkoutUrl: typeof meta.checkoutUrl === 'string' ? meta.checkoutUrl : null,
+      accessCode: typeof meta.accessCode === 'string' ? meta.accessCode : null,
       payUri: '',
       explorerTreasury: '',
       confirmedSignature: row.confirmedSignature,
@@ -370,6 +372,7 @@ export function serializeInvoice(row: InvoiceRow): SerializedInvoice {
     provider,
     providerReference: row.providerReference ?? null,
     checkoutUrl: null,
+    accessCode: null,
     payUri: row.status === 'PENDING' ? solanaPayUri(row.amountBaseUnits, cfg.decimals, row.treasuryAddress, cfg.mint, 'AZIMARA RELAY subscription', `Invoice ${row.id} — ${row.plan}`) : '',
     explorerTreasury: explorerAddressUrl(row.treasuryAddress, row.network),
     confirmedSignature: row.confirmedSignature,

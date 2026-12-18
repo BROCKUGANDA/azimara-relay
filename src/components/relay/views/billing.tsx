@@ -6,6 +6,7 @@ import { useApi, api } from '@/lib/client/hooks'
 import { ApiClientError } from '@/lib/client/api'
 import { notifyError } from '@/lib/client/notify'
 import { useSession, useRouter } from '@/lib/client/store'
+import { openPaystackPopup } from '@/lib/client/paystack-inline'
 import { formatDateTime } from '@/lib/client/format'
 import { PageHeader, SectionCard, ErrorState, EmptyState, SetupRequiredState } from '../ui'
 import { TableSkeleton, MetricSkeleton } from '../states'
@@ -44,6 +45,7 @@ type Invoice = {
   provider: string
   providerReference: string | null
   checkoutUrl: string | null
+  accessCode: string | null
   payUri: string
   explorerTreasury: string
   confirmedSignature: string | null
@@ -122,6 +124,7 @@ export function BillingView() {
   const [verifying, setVerifying] = useState(false)
   const [claimSig, setClaimSig] = useState('')
   const [gatewayBusy, setGatewayBusy] = useState(false)
+  const [checkout, setCheckout] = useState<{ invoice: Invoice; authorizationUrl: string } | null>(null)
 
   const d = billing.data
   const activeInvoice = useMemo(
@@ -175,16 +178,16 @@ export function BillingView() {
     }
   }
 
-  // Card/bank checkout through Paystack: the gateway hosts the payment page,
-  // then redirects back with ?paystack_reference= which we verify server-side.
+  // Card/bank checkout through Paystack: opens the branded checkout dialog,
+  // which hosts Paystack's secure popup and polls server-side verification.
   async function payWithPaystack(plan: string) {
     setGatewayBusy(true)
     try {
       const res = await api<{ authorizationUrl: string; invoice: Invoice }>('/api/billing/paystack', { json: { plan } })
-      toast.info('Opening the Paystack checkout…')
-      window.location.href = res.authorizationUrl
+      setCheckout({ invoice: res.invoice, authorizationUrl: res.authorizationUrl })
     } catch (err) {
       notifyError(err, 'Could not start the card payment')
+    } finally {
       setGatewayBusy(false)
     }
   }
@@ -489,6 +492,19 @@ export function BillingView() {
             onGatewayVerify={(ref) => verifyPaystack(ref)}
             gatewayBusy={gatewayBusy}
           />
+
+          <CheckoutDialog
+            key={checkout?.invoice.id ?? 'no-checkout'}
+            checkout={checkout}
+            plans={d.plans ?? []}
+            onClose={() => setCheckout(null)}
+            onConfirmed={(inv) => {
+              setCheckout(null)
+              toast.success(`${inv.plan} activated — payment confirmed`)
+              billing.refetch()
+              session.refresh()
+            }}
+          />
         </>
       ) : null}
     </div>
@@ -633,9 +649,25 @@ function PaymentDialog({
                   Gateway reference: <code className="font-mono text-secondary">{invoice.providerReference}</code>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {invoice.accessCode ? (
+                    <Button
+                      size="sm"
+                      className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90"
+                      onClick={async () => {
+                        try {
+                          await openPaystackPopup(invoice.accessCode as string)
+                          toast.info('Complete the payment in the Paystack window')
+                        } catch (err) {
+                          notifyError(err, 'Paystack checkout unavailable')
+                        }
+                      }}
+                    >
+                      <ShieldCheck className="mr-1.5 h-3.5 w-3.5" /> Pay now
+                    </Button>
+                  ) : null}
                   {invoice.checkoutUrl ? (
-                    <Button size="sm" className="bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90" onClick={() => window.open(invoice.checkoutUrl as string, '_blank', 'noopener')}>
-                      <CreditCard className="mr-1.5 h-3.5 w-3.5" /> Open Paystack checkout
+                    <Button size="sm" variant="outline" className="border-border" onClick={() => window.open(invoice.checkoutUrl as string, '_blank', 'noopener')}>
+                      <CreditCard className="mr-1.5 h-3.5 w-3.5" /> Hosted checkout
                     </Button>
                   ) : null}
                   <Button size="sm" variant="outline" className="border-border" disabled={gatewayBusy || !invoice.providerReference} onClick={() => invoice.providerReference && onGatewayVerify(invoice.providerReference)}>
@@ -675,6 +707,128 @@ function PaymentDialog({
             ) : null}
           </div>
         ) : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ─── Branded Paystack checkout ──────────────────────────────────────────────
+// The invoice summary is ours; card entry stays inside Paystack's secure
+// popup (PCI scope never touches this app). After the popup opens we poll the
+// server-side verify endpoint until the charge is confirmed.
+function CheckoutDialog({
+  checkout,
+  plans,
+  onClose,
+  onConfirmed,
+}: {
+  checkout: { invoice: Invoice; authorizationUrl: string } | null
+  plans: BillingData['plans']
+  onClose: () => void
+  onConfirmed: (invoice: Invoice) => void
+}) {
+  const [waiting, setWaiting] = useState(false)
+  const [attempts, setAttempts] = useState(0)
+  const invoice = checkout?.invoice ?? null
+  const plan = plans.find((p) => p.id === invoice?.plan)
+  const accessCode = invoice?.accessCode ?? null
+
+  useEffect(() => {
+    if (!waiting || !invoice?.providerReference) return
+    let alive = true
+    let count = 0
+    const timer = setInterval(async () => {
+      if (!alive) return
+      count += 1
+      setAttempts(count)
+      if (count > 40) {
+        setWaiting(false)
+        return
+      }
+      try {
+        const res = await api<{ invoice: Invoice; pending?: boolean }>('/api/billing/paystack/verify', { json: { reference: invoice.providerReference } })
+        if (alive && res.invoice.status === 'CONFIRMED') onConfirmed(res.invoice)
+      } catch {
+        // Gateway unreachable or invoice not settled yet: keep waiting.
+      }
+    }, 5000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [waiting, invoice?.providerReference])
+
+  async function pay() {
+    if (!accessCode) return
+    try {
+      await openPaystackPopup(accessCode)
+      setWaiting(true)
+      toast.info('Complete the payment in the Paystack window')
+    } catch (err) {
+      notifyError(err, 'Paystack checkout unavailable')
+    }
+  }
+
+  return (
+    <Dialog open={!!checkout} onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="max-w-md overflow-hidden border-border bg-card p-0">
+        <div className="h-1 w-full" style={{ background: 'var(--rail-gradient)' }} aria-hidden />
+        <div className="p-5">
+          <DialogHeader>
+            <div className="flex items-center justify-between gap-2">
+              <DialogTitle className="text-left">{invoice?.plan ?? 'Plan'} checkout</DialogTitle>
+              <span className="rounded-full border border-[#B47AFF]/30 bg-[#B47AFF]/10 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--relay-lilac)]">
+                Secure
+              </span>
+            </div>
+            <DialogDescription className="text-left">
+              Card, bank, USSD or transfer. Payment is confirmed on the server before any entitlement changes.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 rounded-xl border border-border bg-background p-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="text-[10px] uppercase tracking-wide text-dim">Total due</div>
+                <div className="mt-0.5 font-mono text-3xl font-semibold tabular-nums">
+                  {invoice?.amountUi} <span className="text-sm text-secondary">{invoice?.currency}</span>
+                </div>
+              </div>
+              <div className="text-right text-[10px] leading-relaxed text-dim">
+                <div>{invoice?.months ?? 1} month{(invoice?.months ?? 1) > 1 ? 's' : ''} · {invoice?.kind === 'UPGRADE' ? 'Upgrade' : 'Renewal'}</div>
+                <div className="mt-1 font-mono">{invoice?.providerReference ? `${invoice.providerReference.slice(0, 16)}…` : ''}</div>
+              </div>
+            </div>
+            {plan ? (
+              <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-border pt-3 text-[11px] text-secondary">
+                <span>{plan.seats} seats</span>
+                <span>{plan.monthlyPayments.toLocaleString('en-US')} payments/mo</span>
+                <span>{plan.apiKeys} API keys</span>
+                <span>{plan.apiAccess ? 'Developer API included' : 'No developer API'}</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <Button className="w-full bg-[#B47AFF] font-medium text-[#0A0612] hover:bg-[#B47AFF]/90" disabled={!accessCode || waiting} onClick={pay}>
+              {waiting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-1.5 h-4 w-4" />}
+              {waiting ? 'Waiting for payment…' : `Pay ${invoice?.amountUi ?? ''} ${invoice?.currency ?? ''} securely`}
+            </Button>
+            <Button variant="outline" className="w-full border-border" onClick={() => checkout && window.open(checkout.authorizationUrl, '_blank', 'noopener')}>
+              <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Open hosted checkout instead
+            </Button>
+          </div>
+
+          <div className="mt-3 flex items-center justify-center gap-1.5 text-center text-[10px] text-dim">
+            <ShieldCheck className="h-3 w-3 shrink-0" /> Card details are entered on Paystack, never on AZIMARA RELAY.
+          </div>
+
+          {waiting ? (
+            <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#F2BB62]/25 bg-[#F2BB62]/5 px-3 py-2 text-[11px] text-[color:var(--relay-warning)]" role="status" aria-live="polite">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> Waiting for confirmation… checking the gateway every 5s ({attempts}/40)
+            </div>
+          ) : null}
+        </div>
       </DialogContent>
     </Dialog>
   )
